@@ -1,5 +1,5 @@
-// Supabase > Project Settings > API bölümünden iki bilgiyi kopyalayıp tırnakların içine yapıştırın.
+// Supabase bağlantı bilgileri (publishable anahtar herkese açık olacak şekilde tasarlanmıştır).
 window.YKS_CONFIG = {
-  supabaseUrl: 'https://BURAYA-PROJE-ADRESI.supabase.co',
-  supabaseKey: 'BURAYA_ANON_PUBLIC_ANAHTAR'
+  supabaseUrl: 'https://aloymdwhtibufcasncjr.supabase.co',
+  supabaseKey: 'sb_publishable_Hvd9b3SXJIBjkq6NVG2LOQ_dMwF3U61'
 };
