@@ -115,3 +115,29 @@ do $$ begin
   begin alter publication supabase_realtime add table public.students; exception when others then null; end;
   begin alter publication supabase_realtime add table public.docs; exception when others then null; end;
 end $$;
+
+-- Tanıtım sayfasından gelen başvurular
+create table if not exists public.basvurular (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  ad text not null check (char_length(ad) between 2 and 80),
+  telefon text check (char_length(telefon) <= 30),
+  email text check (char_length(email) <= 120),
+  sinif text check (char_length(sinif) <= 30),
+  alan text check (char_length(alan) <= 30),
+  paket text check (char_length(paket) <= 40),
+  mesaj text check (char_length(mesaj) <= 1000),
+  durum text not null default 'yeni',
+  check (coalesce(telefon,'') <> '' or coalesce(email,'') <> '')
+);
+alter table public.basvurular enable row level security;
+drop policy if exists "basvuru gonder" on public.basvurular;
+create policy "basvuru gonder" on public.basvurular for insert to anon, authenticated with check (durum = 'yeni');
+drop policy if exists "basvuru oku" on public.basvurular;
+create policy "basvuru oku" on public.basvurular for select using (public.is_coach());
+drop policy if exists "basvuru guncelle" on public.basvurular;
+create policy "basvuru guncelle" on public.basvurular for update using (public.is_coach()) with check (public.is_coach());
+drop policy if exists "basvuru sil" on public.basvurular;
+create policy "basvuru sil" on public.basvurular for delete using (public.is_coach());
+grant insert on public.basvurular to anon;
+grant select, insert, update, delete on public.basvurular to authenticated;

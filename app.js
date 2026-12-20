@@ -166,7 +166,7 @@ async function start(ses){
  const{data:pr}=await sb.from('profiles').select('role').eq('id',S.uid).maybeSingle();
  S.role=pr?.role||'ogrenci';
  if(S.role==='koc'){S.lock=false}else{S.lock=true;S.mode='ogrenci';S.tab='bugun'}
- S.db=makeDb(S.uid);render();instBar();
+ S.db=makeDb(S.uid);render();instBar();if(S.role==='koc'){loadBas();setInterval(()=>{if(document.visibilityState==='visible')loadBas()},120000)}
  const timer=setTimeout(()=>{if(!S.ready){S.ready=true;S.offline=true;render()}},10000);
  S.db.collection('ogrenciler').onSnapshot(s=>{
   clearTimeout(timer);const first=!S.ready;S.ready=true;S.offline=false;
@@ -259,13 +259,13 @@ function alerts(){
 }
 
 /* ---------- render ---------- */
-const TABS=[['liste','Öğrenciler'],['ozet','Özet'],['bugun','Program'],['konular','Konular'],['kitaplar','Kitaplar'],['denemeler','Denemeler'],['analiz','Analiz'],['tercih','Hedef bölümler'],['yanlis','Yanlış defteri'],['hedefler','Hedefler'],['odul','Ödüller'],['gorusme','Görüşmeler'],['mail','Mail'],['ogrenci','Ayarlar']];
+const TABS=[['liste','Öğrenciler'],['basvuru','Başvurular'],['ozet','Özet'],['bugun','Program'],['konular','Konular'],['kitaplar','Kitaplar'],['denemeler','Denemeler'],['analiz','Analiz'],['tercih','Hedef bölümler'],['yanlis','Yanlış defteri'],['hedefler','Hedefler'],['odul','Ödüller'],['gorusme','Görüşmeler'],['mail','Mail'],['ogrenci','Ayarlar']];
 const OGR=[['bugun','Bugün'],['yanlis','Yanlış defterim'],['tercih','Hedef bölümüm'],['odul','Ödüllerim'],['konular','Konularım'],['denemeler','Deneme gir'],['analiz','Gelişimim']];
 function hdr(){
  const p=cur();const tabs=S.mode==='koc'?TABS:OGR;
  if(!tabs.find(([k])=>k===S.tab))S.tab=S.mode==='koc'?'ozet':tabs[0][0];
  const hs=$('#hStu');if(S.role==='koc'&&S.mode==='koc'&&S.students.length){hs.hidden=false;hs.innerHTML=S.students.map(s=>`<option value="${esc(s.id)}" ${s.id===S.sid?'selected':''}>${esc(s.ad)}</option>`).join('')+'<option value="__yeni">+ Yeni öğrenci</option>'}else hs.hidden=true;
- $('#nav').innerHTML=tabs.map(([k,v])=>`<button data-a="tab" data-v="${k}" aria-current="${S.tab===k}">${v}</button>`).join('');
+ const nb=(S.bas||[]).filter(b=>b.durum==='yeni').length;$('#nav').innerHTML=tabs.map(([k,v])=>`<button data-a="tab" data-v="${k}" aria-current="${S.tab===k}">${v}${k==='basvuru'&&nb?` <span class="nb">${nb}</span>`:''}</button>`).join('');
  $('#hTitle').textContent=p?p.ad:'YKS koçluk';
  $('#hWho').textContent=!S.ready?'Yükleniyor…':p?[p.sinif,ALAN[p.alan],p.hedefBolum&&('Hedef: '+p.hedefBolum)].filter(Boolean).join(' · '):'TYT · AYT öğrenci takibi';
  $('#hMode').style.display=S.lock?'none':'';$('#hMode').textContent=S.mode==='koc'?'Öğrenci ekranını önizle':'Koç ekranına dön';
@@ -277,8 +277,8 @@ function render(){
  if(!S.ready){v.innerHTML='<div class="empty">Veriler yükleniyor…</div>';return}
  const warn=S.offline?'<p class="note" style="margin:0 0 14px">Sunucuya bağlanılamadı; internet bağlantınızı kontrol edip sayfayı yenileyin.</p>':'';
  if(!p&&S.lock){v.innerHTML=warn+`<div class="empty">Koçun seni henüz sisteme eklemedi ya da e-postan eşleşmedi.<br>Giriş yaptığın e-posta: <b>${esc(S.email)}</b><br>Bu adresi koçuna ilet.</div>`;return}
- if(!p&&S.tab!=='liste'){v.innerHTML=warn+vFirst();return}
- v.innerHTML=warn+({tercih:vTercih,yanlis:vYanlis,odul:vOdul,liste:vListe,ozet:vOzet,bugun:vToday,konular:vKonu,kitaplar:vBooks,denemeler:vExams,analiz:vAnalysis,hedefler:vGoals,gorusme:vMeet,mail:vMail,ogrenci:vStudent}[S.tab]||vOzet)();
+ if(!p&&S.tab!=='liste'&&S.tab!=='basvuru'){v.innerHTML=warn+vFirst();return}
+ v.innerHTML=warn+({basvuru:vBas,tercih:vTercih,yanlis:vYanlis,odul:vOdul,liste:vListe,ozet:vOzet,bugun:vToday,konular:vKonu,kitaplar:vBooks,denemeler:vExams,analiz:vAnalysis,hedefler:vGoals,gorusme:vMeet,mail:vMail,ogrenci:vStudent}[S.tab]||vOzet)();
  if(S.tab==='analiz')drawChart();
  if(S.tab==='denemeler')liveNet();
  if(p){const dl=$('#konuDL');const want=S.tab==='denemeler'?dersKeys(p.alan).filter(d=>d.startsWith(S.examTur)).flatMap(d=>konuList(d)):[];dl.innerHTML=[...new Set(want)].map(k=>`<option value="${esc(k)}">`).join('')}
@@ -681,6 +681,23 @@ ${y.ogrenildi||y.sonraki>td?'':`<div class="row" style="margin-top:10px;gap:6px"
 async function yFoto(id){toast('Fotoğraf açılıyor…');try{const{data,error}=await sb.from('docs').select('data').match({student_id:S.sid,kind:'yfoto',id}).maybeSingle();if(error)throw error;const src=data?.data?.img||(S.yanlis||[]).find(y=>y.id===id)?.thumb;if(!src||!/^data:image\//.test(src)){toast('Fotoğraf bulunamadı');return}
  let el=$('#modal');if(!el){el=document.createElement('div');el.id='modal';document.body.append(el)}el.innerHTML=`<div class="mbg" data-a="mclose"></div><div class="mbox pan" style="width:min(720px,100%)"><img src="${src}" alt="Soru fotoğrafı" style="width:100%;border-radius:10px"><button class="btn" data-a="mclose">Kapat</button></div>`;el.hidden=false}catch(e){toast('Fotoğraf açılamadı')}}
 
+/* ---------- başvurular ---------- */
+async function loadBas(){if(!sb||S.role!=='koc')return;const{data,error}=await sb.from('basvurular').select('*').order('created_at',{ascending:false});if(error){S.basErr=/does not exist|schema cache/i.test(error.message)?'kurulum':error.message;S.bas=[]}else{S.basErr='';S.bas=data}if(S.tab==='basvuru'||S.tab==='liste')soft();else hdr()}
+const BDUR=[['yeni','Yeni'],['arandi','Arandı'],['gorusuldu','Görüşüldü'],['kayit','Kayıt oldu'],['olmadi','Olmadı']];
+function vBas(){const L=S.bas||[];const site=SITE+'kocluk/';
+ const wa=t=>{const d=String(t||'').replace(/\D/g,'').replace(/^0/,'');return d.length>=10?`https://wa.me/${d.length===10?'90'+d:d}`:''};
+ return`<div class="grid g2" style="align-items:start"><div class="pan"><h2>Başvurular</h2><p class="note">Tanıtım sayfanızdan gelen başvurular burada toplanır. Bu adresi Instagram profilinize koyabilirsiniz.</p>
+<div class="row" style="margin-top:12px;gap:6px;flex-wrap:nowrap"><input id="tnLink" readonly value="${esc(site)}"><button class="btn k" data-a="copyLink" data-v="${esc(site)}">Kopyala</button></div>
+<div class="row" style="margin-top:10px"><a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="${esc(site)}" target="_blank" rel="noopener">Tanıtım sayfasını aç</a><button class="btn" data-a="basYen">Yenile</button></div></div>
+<div class="pan"><div class="grid g3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fig"><b class="${L.some(b=>b.durum==='yeni')?'dn':''}">${L.filter(b=>b.durum==='yeni').length}</b><span>yeni</span></div><div class="fig"><b>${L.length}</b><span>toplam</span></div><div class="fig"><b>${L.filter(b=>b.durum==='kayit').length}</b><span>kayıt oldu</span></div></div></div></div>
+${S.basErr==='kurulum'?'<div class="empty sec">Başvuru tablosu henüz kurulmamış. Supabase SQL Editor\'de başvuru kodunu çalıştırın.</div>':S.basErr?`<div class="empty sec">${esc(S.basErr)}</div>`:''}
+${L.length?`<div class="grid g3 sec">${L.map(b=>{const w=wa(b.telefon);return`<div class="pan"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:8px"><div><div class="tt">${esc(b.ad)}</div><div class="muted sm">${esc([b.sinif,b.alan,b.paket&&b.paket!=='Henüz bilmiyorum'?b.paket+' paketi':''].filter(Boolean).join(' · '))}</div></div>${b.durum==='yeni'?'<span class="tag">Yeni</span>':''}</div>
+<div class="sm" style="margin-top:8px">${b.telefon?`<div>Tel: ${esc(b.telefon)}</div>`:''}${b.email?`<div>E-posta: ${esc(b.email)}</div>`:''}<div class="muted">${esc(new Date(b.created_at).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}))}</div></div>
+${b.mesaj?`<p class="sm" style="margin:8px 0 0;white-space:pre-wrap;background:var(--bg);padding:8px 10px;border-radius:8px">${esc(b.mesaj)}</p>`:''}
+<div class="row" style="margin-top:10px;gap:6px">${w?`<a class="btn s p" style="display:inline-grid;place-items:center;text-decoration:none" href="${esc(w)}" target="_blank" rel="noopener">WhatsApp</a>`:''}${b.email?`<a class="btn s" style="display:inline-grid;place-items:center;text-decoration:none" href="mailto:${esc(b.email)}">E-posta</a>`:''}
+<select data-f="bdur" data-v="${esc(b.id)}" id="bd_${esc(b.id)}" style="width:auto;min-height:36px;padding:4px 8px">${BDUR.map(([k,l])=>`<option value="${k}" ${b.durum===k?'selected':''}>${l}</option>`).join('')}</select></div>
+<div class="row" style="margin-top:6px;justify-content:space-between">${b.durum==='kayit'?`<button class="btn s" data-a="basOgr" data-v="${esc(b.id)}">Öğrenci olarak ekle</button>`:'<span></span>'}<button class="btn x s" data-a="basDel" data-v="${esc(b.id)}">${S.arm==='bs'+b.id?'Silinsin mi?':'Sil'}</button></div></div>`}).join('')}</div>`:S.basErr?'':'<div class="empty sec">Henüz başvuru yok. Tanıtım sayfasının bağlantısını paylaşınca başvurular burada görünür.</div>'}`}
+
 /* ---------- olaylar ---------- */
 const val=id=>($('#'+id)?.value||'').trim();
 function sampleBooks(){const p=cur();const S1=[
@@ -721,6 +738,9 @@ document.addEventListener('click',e=>{
  case'yNo':{const y=(S.yanlis||[]).find(x=>x.id===v);if(!y)return;const n={...y,asama:0,son:today(),sonraki:addDays(today(),2)};upsert(S.yanlis,n);put(`${base()}/yanlis/${v}`,n);render();toast('2 gün sonra tekrar karşına çıkacak');break}
  case'yDel':if(arm('y'+v)){const y=(S.yanlis||[]).find(x=>x.id===v);S.yanlis=(S.yanlis||[]).filter(x=>x.id!==v);if(S.role==='koc'){del(`${base()}/yanlis/${v}`);del(`${base()}/yfoto/${v}`)}else put(`${base()}/yanlis/${v}`,{...y,silindi:true,thumb:''});render()}break;
  case'yfoto':yFoto(v);break;
+ case'basYen':loadBas();toast('Yenilendi');break;
+ case'basDel':if(arm('bs'+v)){S.bas=(S.bas||[]).filter(x=>x.id!==v);sb.from('basvurular').delete().eq('id',v).then(({error})=>{if(error)toast('Silinemedi')});render()}break;
+ case'basOgr':{const b_=(S.bas||[]).find(x=>x.id===v);if(!b_)return;const al={'Sayısal':'SAY','Eşit ağırlık':'EA','Sözel':'SÖZ','Dil':'DİL'}[b_.alan]||'SAY';const s={id:uid(),ad:b_.ad,alan:al,sinif:b_.sinif||'',email:(b_.email||'').toLowerCase(),saat:6,blok:50,baslangic:'09:00',denemeGunu:0,olusturma:new Date().toISOString()};saveStudent(s);pickStudent(s.id);S.tab='ogrenci';render();scrollTo(0,0);toast(`${b_.ad} öğrenci olarak eklendi`);break}
  case'openStu':pickStudent(v);S.tab='ozet';render();scrollTo(0,0);break;
  case'logout':if(sb)sb.auth.signOut().then(()=>location.replace(SITE));break;
  case'instGo':if(S.inst){S.inst.prompt();S.inst=null}instBar();break;
@@ -793,6 +813,7 @@ setInterval(tick,1000);
 
 document.addEventListener('change',e=>{const el=e.target,f=el.dataset?.f;
  if(f==='stu'){if(el.value==='__yeni'){S.tab='liste';render();scrollTo(0,0)}else{pickStudent(el.value)}}
+ if(f==='bdur'){const id=el.dataset.v;const b_=(S.bas||[]).find(x=>x.id===id);if(b_)b_.durum=el.value;sb.from('basvurular').update({durum:el.value}).eq('id',id).then(({error})=>{if(error)toast('Kaydedilemedi');else hdr()});render()}
  if(f==='yimg'&&el.files?.[0]){yImg(el.files[0]);el.value=''}
  if(f==='yders'){S.yders=el.value;const dl=$('#yKL');if(dl)dl.innerHTML=konuList(el.value).map(k=>`<option value="${esc(k)}">`).join('')}
  if(f==='ydf'){S.yd=el.value;render()}
