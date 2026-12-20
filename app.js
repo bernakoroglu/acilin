@@ -463,7 +463,7 @@ ${ord.length?`<p class="sm" style="margin:12px 0 0">En büyük açık: <b>${ord.
 }
 
 function vMeet(){
- const L=[...S.meets].sort((a,b)=>(b.tarih||'').localeCompare(a.tarih||''));const w=weekStats(today());
+ const L=[...S.meets].filter(m=>m.id!=='kocnotu').sort((a,b)=>(b.tarih||'').localeCompare(a.tarih||''));const w=weekStats(today());
  return`<div class="grid g2" style="align-items:start"><div class="pan"><h2>Görüşmeler</h2><p class="note">Haftalık koç görüşmelerini, alınan kararları ve öğrenciye verilen ödevleri kaydedin.</p>
 <div class="grid" style="gap:10px;margin-top:12px"><div class="grid g4" style="gap:10px"><label>Tarih<input id="mtT" type="date" value="${today()}"></label><label>Sonraki görüşme<input id="mtS" type="date" value="${addDays(today(),7)}"></label><label>Ruh hali / motivasyon<select id="mtM"><option value="">–</option><option>Çok iyi</option><option>İyi</option><option>Orta</option><option>Düşük</option></select></label></div>
 <label>Konuşulanlar<textarea id="mtK" placeholder="Bu hafta neler iyi gitti, zorlandığı yerler…"></textarea></label>
@@ -496,7 +496,7 @@ function mailText(){
    L.push('',`Toplam: ${n1(examNet(e))} net`);const prev=examsOf(e.tur).filter(x=>x.id!==e.id&&x.tarih<=e.tarih).at(-1);if(prev)L.push(`Önceki denemeye göre: ${examNet(e)-examNet(prev)>=0?'+':''}${n1(examNet(e)-examNet(prev))} net`);
    const h=HATA.filter(([k])=>+e.hata?.[k]).map(([k,l])=>`${l} ${e.hata[k]}`);if(h.length)L.push(`Hata dağılımı: ${h.join(', ')}`);
    if(e.konular)L.push('',`Tekrar edilecek konular: ${e.konular}`)}}
- else{const m=[...S.meets].sort((a,b)=>(b.tarih||'').localeCompare(a.tarih||''))[0];
+ else{const m=[...S.meets].filter(x=>x.id!=='kocnotu').sort((a,b)=>(b.tarih||'').localeCompare(a.tarih||''))[0];
   if(!m){sub='Görüşme özeti';L.push('Henüz görüşme kaydı yok.')}else{sub=`${p.ad} – ${fmtD(m.tarih)} koçluk görüşmesi özeti`;L.push(`${fmtD(m.tarih)} görüşme özeti`,'');if(m.konusulan)L.push(m.konusulan,'');if(m.kararlar){L.push('Kararlar ve ödevler:');m.kararlar.split('\n').filter(Boolean).forEach(x=>L.push('- '+x.trim()))}if(m.sonraki)L.push('',`Sonraki görüşme: ${fmtD(m.sonraki)} ${GUN[pd(m.sonraki).getDay()]}`)}}
  L.push('','—','Koçun: @acilinbenogretmennim');
  return{sub,body:L.join('\n')};
@@ -548,7 +548,7 @@ ${fld('email','Öğrenci e-postası (giriş için)','email')}${fld('veliEmail','
 <details style="margin-top:4px"><summary class="sm" style="cursor:pointer;font-weight:600">Gelişmiş ayarlar</summary><div class="grid" style="gap:10px;margin-top:10px">${fld('blok','Blok süresi (dk)','number','50')}
 <div><div class="sm muted" style="font-weight:500;margin-bottom:4px">Güne göre çalışma saati (boş = varsayılan, 0 = izin)</div>
 <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">${[1,2,3,4,5,6,0].map(i=>`<label style="text-align:center">${GK[i]}<input id="sa_${i}" data-f="sa" data-k="${i}" type="number" inputmode="decimal" value="${esc(sa[i]??'')}" placeholder="${esc(p.saat||6)}" style="padding:6px 2px;text-align:center"></label>`).join('')}</div></div></div></details>
-<label>Koç notları (öğrenci görmez)<textarea id="sf_not" data-f="p" data-k="notlar" placeholder="Güçlü yanlar, dikkat edilecekler…">${esc(p.notlar||'')}</textarea></label></div></div>
+<label>Koç notları (öğrenci görmez)<textarea id="sf_not" data-f="kn" placeholder="Güçlü yanlar, dikkat edilecekler…">${esc((S.meets.find(m=>m.id==='kocnotu')||{}).not||p.notlar||'')}</textarea></label></div></div>
 <div class="pan"><h3>Yedek</h3><p class="note">Bu öğrencinin tüm verisini dosya olarak indirin ya da bir yedekten geri yükleyin.</p>
 <div class="row" style="margin-top:12px"><button class="btn" data-a="exportJ">Yedeği indir</button><label class="btn" style="display:inline-grid;place-items:center;color:var(--ink);cursor:pointer">Yedekten yükle<input type="file" accept="application/json,.json" data-f="imp" id="impFile" hidden></label></div>
 <button class="btn x" style="margin-top:14px" data-a="sdel">${S.arm==='s'?'Öğrenci ve tüm verisi silinsin mi? Tekrar dokun':'Öğrenciyi sil'}</button></div></div>`;
@@ -784,6 +784,7 @@ document.addEventListener('change',e=>{const el=e.target,f=el.dataset?.f;if(!f)r
  if(f==='p'){let v=el.value;if(el.type==='number')v=v===''?'':+v;saveStudent({...p,[el.dataset.k]:v});if(el.dataset.k==='alan'||el.dataset.k==='cark')render();else hdr()}
  if(f==='sa'){const a=Array.isArray(p.saatler)?[...p.saatler]:Array(7).fill('');while(a.length<7)a.push('');a[+el.dataset.k]=el.value===''?'':+el.value;saveStudent({...p,saatler:a})}
  if(f==='hn'){const h={...(p.hedefNet||{})};if(el.value==='')delete h[el.dataset.k];else h[el.dataset.k]=+el.value;saveStudent({...p,hedefNet:h})}
+ if(f==='kn'&&S.role==='koc'){const o={id:'kocnotu',not:el.value,tarih:today()};upsert(S.meets,o);put(`${base()}/gorusmeler/kocnotu`,o);if(p.notlar!=null){const q={...p};delete q.notlar;saveStudent(q)}toast('Not kaydedildi')}
  if(f==='tq')setTask(S.day,+el.dataset.i,t=>{t[el.dataset.k]=+el.value||0});
 });
 function tick(){for(const s of document.querySelectorAll('.tmr')){const sec=Math.max(0,Math.floor((Date.now()-+s.dataset.s)/1000));s.textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`}}
