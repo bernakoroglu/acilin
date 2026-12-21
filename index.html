@@ -1,35 +1,36 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Açılın Ben Öğretmen · Koçluk</title>
-<meta name="description" content="Açılın Ben Öğretmen koçluk takip sistemi: YKS, LGS ve ders-ödev koçluğu için günlük program, konu takibi, deneme analizi. @acilinbenogretmennim">
-<meta name="theme-color" content="#161412">
+<title>Açılın Ben Öğretmenim · Koçluk</title>
+<meta name="description" content="Açılın Ben Öğretmenim koçluk takip sistemi: YKS, LGS ve ders-ödev koçluğu için günlük program, konu takibi, deneme analizi. @acilinbenogretmennim">
+<meta name="theme-color" content="#5d7894">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Ben Öğretmen">
+<meta name="apple-mobile-web-app-title" content="Öğretmenim">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=9">
-<script>try{document.documentElement.dataset.pal=localStorage.getItem('yks_pal')||'tugla'}catch(e){}</script>
+<link rel="stylesheet" href="styles.css?v=10">
+<script>try{document.documentElement.dataset.pal=localStorage.getItem('yks_pal')||'pastel'}catch(e){}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head><body>
 <noscript><p style="padding:20px">Bu site için JavaScript açık olmalı.</p></noscript>
 
 <section id="auth" hidden><div class="aw">
+ <img src="icons/logo.jpg" alt="Açılın Ben Öğretmenim logosu" class="alogo">
  <div class="brand2">@acilinbenogretmennim</div>
- <div class="ah">Açılın Ben Öğretmen</div>
+ <div class="ah">Açılın Ben Öğretmenim</div>
  <div class="pan" id="authBox"></div>
  <a class="alink" href="kocluk/">Koçluk hizmetleri ve Türkçe dersleri →</a>
 </div></section>
 
 <div id="app" hidden>
 <header><div class="wrap">
- <div class="brand"><a href="https://www.instagram.com/acilinbenogretmennim/" target="_blank" rel="noopener">@acilinbenogretmennim</a> · Açılın Ben Öğretmen</div>
- <div class="top"><div><h1 id="hTitle">Açılın Ben Öğretmen</h1><div class="who" id="hWho">Yükleniyor…</div>
+ <div class="brand"><img src="icons/logo.jpg" alt="" class="blogo"><a href="https://www.instagram.com/acilinbenogretmennim/" target="_blank" rel="noopener">@acilinbenogretmennim</a> · Açılın Ben Öğretmenim</div>
+ <div class="top"><div><h1 id="hTitle">Açılın Ben Öğretmenim</h1><div class="who" id="hWho">Yükleniyor…</div>
   <div class="hact"><select id="hStu" data-f="stu" aria-label="Öğrenci seç" hidden></select><button class="mode" id="hMode" data-a="mode">Öğrenci ekranını önizle</button><button class="mode" data-a="palT">Renk</button><button class="mode" data-a="logout">Çıkış</button></div><div id="palRow" class="palrow" hidden></div></div>
   <div class="count" id="hCount"></div></div>
  <nav id="nav"></nav>
@@ -43,5 +44,5 @@
 <datalist id="konuDL"></datalist>
 <script src="config.js?v=2"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body></html>

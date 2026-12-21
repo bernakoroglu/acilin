@@ -164,3 +164,7 @@ details.ders summary b{font-size:16px}
 .nb{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:var(--hl);color:#161412;font-size:12px;font-weight:800;margin-left:4px}
 .alink{display:block;text-align:center;margin-top:16px;color:var(--hl);font-weight:700;font-size:15px}
 a.btn{color:var(--ink)}
+
+:root[data-pal=pastel]{--acc:light-dark(#c4577a,#f2a7bd);--acc2:light-dark(#f8e3ea,#3a2430);--hd:light-dark(#5d7894,#1c2631);--hl:#ffd0de;--bg:light-dark(#e9eef3,#131920)}
+.alogo{width:120px;height:120px;border-radius:50%;display:block;margin-bottom:14px;box-shadow:0 8px 24px #0005}
+.brand{display:flex;align-items:center;gap:8px}.blogo{width:30px;height:30px;border-radius:50%}

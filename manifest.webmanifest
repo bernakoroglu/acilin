@@ -1,13 +1,13 @@
 {
-  "name": "Açılın Ben Öğretmen · Koçluk",
-  "short_name": "Ben Öğretmen",
+  "name": "Açılın Ben Öğretmenim · Koçluk",
+  "short_name": "Öğretmenim",
   "description": "Koçluk takip sistemi: YKS, LGS ve ders-ödev koçluğu",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#161412",
-  "theme_color": "#161412",
+  "background_color": "#a8b7c7",
+  "theme_color": "#5d7894",
   "icons": [
     {
       "src": "icons/icon-192.png",
