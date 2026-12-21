@@ -168,3 +168,15 @@ a.btn{color:var(--ink)}
 :root[data-pal=pastel]{--acc:light-dark(#c4577a,#f2a7bd);--acc2:light-dark(#f8e3ea,#3a2430);--hd:light-dark(#5d7894,#1c2631);--hl:#ffd0de;--bg:light-dark(#e9eef3,#131920)}
 .alogo{width:120px;height:120px;border-radius:50%;display:block;margin-bottom:14px;box-shadow:0 8px 24px #0005}
 .brand{display:flex;align-items:center;gap:8px}.blogo{width:30px;height:30px;border-radius:50%}
+.exl{display:grid;gap:8px;margin-top:10px}
+.exl button{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:start;padding:12px 14px;border:1.5px solid var(--ln);border-radius:14px;background:var(--pan)}
+.exl button>span:first-child{display:grid}
+.exl button.on{border-color:var(--acc);background:var(--acc2)}
+.exn{display:grid;justify-items:end;flex:none}.exn b{font-size:20px}
+.exT td,.exT th{white-space:nowrap}.exT tr.tot td{border-top:2px solid var(--ln)}
+.exbars{display:flex;align-items:stretch;gap:6px;height:170px;margin-top:10px}
+.exbars button{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;border:0;background:none;padding:0;min-width:0}
+.exbars i{display:block;width:100%;max-width:44px;min-height:4px;border-radius:8px 8px 3px 3px;background:var(--ln)}
+.exbars button.on i{background:var(--acc)}
+.exbars b{font-size:12px}.exbars span{font-size:11px;color:var(--mut);line-height:1.1;text-align:center}
+.exbars em{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;font-style:normal;width:100%;min-height:0}

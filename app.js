@@ -202,7 +202,7 @@ async function boot(){
 /* ---------- hesaplar ---------- */
 const examNet=e=>Object.values(e.sonuc||{}).reduce((a,r)=>a+net(r.d,r.y,cz(e.tur)),0);
 const examsOf=t=>S.exams.filter(e=>e.tur===t).sort((a,b)=>(a.tarih||'').localeCompare(b.tarih||''));
-function dersStats(t){const p=cur()||{};const L=examsOf(t);return dersOf(t,p.alan).map(([d,m])=>{const v=L.filter(e=>e.sonuc?.[d]).map(e=>net(e.sonuc[d].d,e.sonuc[d].y,cz(t)));const last3=v.slice(-3);const avg=last3.length?last3.reduce((a,b)=>a+b,0)/last3.length:null;const prev=v.slice(-6,-3);const pavg=prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null;return{d,key:kpre(t)+' '+d,m,avg,pct:avg==null?null:Math.max(0,avg/m),trend:avg!=null&&pavg!=null?avg-pavg:null,n:v.length}})}
+function dersStats(t){const p=cur()||{};const L=examsOf(t);return dersOf(t,p.alan).map(([d,m])=>{const E=L.filter(e=>e.sonuc?.[d]);const v=E.map(e=>net(e.sonuc[d].d,e.sonuc[d].y,cz(t)));const mm=E.slice(-3).map(e=>+e.sonuc[d].m||m);const last3=v.slice(-3);const avg=last3.length?last3.reduce((a,b)=>a+b,0)/last3.length:null;const M3=mm.length?mm.reduce((a,b)=>a+b,0)/mm.length:m;const prev=v.slice(-6,-3);const pavg=prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null;return{d,key:kpre(t)+' '+d,m,avg,pct:avg==null?null:Math.max(0,avg/M3),trend:avg!=null&&pavg!=null?avg-pavg:null,n:v.length}})}
 function allStats(){const o={};for(const t of turler())for(const s of dersStats(t))o[s.key]=s;return o}
 function weekRange(s){const m=monday(s);return[...Array(7)].map((_,i)=>addDays(m,i))}
 const tmin=t=>+t.gercek||+t.sure||0;
@@ -396,25 +396,73 @@ ${S.books.length?'':`<div class="empty" style="margin-top:14px">Henüz kitap yok
 <button class="btn p" data-a="badd">Kitabı ekle</button></div></div></div>${list}`;
 }
 
+const exRows=e=>{const p=cur()||{};const gz=e.gizle||[];return dersOf(e.tur,p.alan).filter(([d])=>!gz.includes(d)).map(([d,m])=>{const r=e.sonuc?.[d]||{};const M=+r.m||m,D=+r.d||0,Y=+r.y||0;const B=r.b!=null?+r.b:Math.max(0,M-D-Y);return{d,m:M,D,Y,B,n:net(D,Y,cz(e.tur))}})};
+const exMax=e=>exRows(e).reduce((a,r)=>a+r.m,0);
+const rankTxt=s=>{const m=String(s||'').replace(/\./g,'').match(/(\d+)\s*\/\s*(\d+)/);return m?{r:+m[1],t:+m[2],p:Math.max(1,Math.round(+m[1]/+m[2]*100))}:null};
+function exDetail(e){
+ const L=examsOf(e.tur);const i=L.findIndex(x=>x.id===e.id);const prev=i>0?L[i-1]:null,next=i<L.length-1?L[i+1]:null;
+ const R=exRows(e),tot=examNet(e),max=exMax(e),pct=max?tot/max:0;const dl=prev?tot-examNet(prev):null;
+ const avg=L.reduce((a,x)=>a+examNet(x),0)/L.length;const best=Math.max(...L.map(examNet));
+ const pR=prev?Object.fromEntries(exRows(prev).map(r=>[r.d,r])):{};
+ const dAvg=d=>{const v=L.map(x=>exRows(x).find(r=>r.d===d)).filter(r=>r&&(r.D||r.Y));return v.length?v.reduce((a,r)=>a+r.n,0)/v.length:null};
+ const sD=R.reduce((a,r)=>a+r.D,0),sY=R.reduce((a,r)=>a+r.Y,0),sB=R.reduce((a,r)=>a+r.B,0);
+ const ar=x=>x==null?'':`<span class="${x>=0?'up':'dn'}" style="font-weight:700;color:var(--${x>=0?'ok':'acc'})">${x>=0?'▲':'▼'} ${n1(Math.abs(x))}</span>`;
+ const big=R.filter(r=>r.m>=10);const strong=[...R].filter(r=>r.m>=5).sort((a,b)=>b.n/b.m-a.n/a.m)[0];const weakR=[...big].sort((a,b)=>a.n/a.m-b.n/b.m)[0];
+ const mostB=[...R].sort((a,b)=>b.B-a.B)[0],mostY=[...R].sort((a,b)=>b.Y-a.Y)[0];
+ const ins=[];
+ if(strong)ins.push(['up','En güçlü ders',`${strong.d}: %${Math.round(strong.n/strong.m*100)} başarı`]);
+ if(weakR&&weakR!==strong)ins.push(['dn','En çok gelişmesi gereken',`${weakR.d}: ${n1(weakR.n)} / ${weakR.m} net`]);
+ if(mostB&&mostB.B)ins.push(['','En çok boş',`${mostB.d}: ${mostB.B} soru boş. Konu eksiği olabilir`]);
+ if(sY)ins.push(['dn','Yanlışların götürdüğü',`${n1(sY/cz(e.tur))} net (${sY} yanlış${mostY&&mostY.Y?`, en çok ${mostY.d}: ${mostY.Y}`:''})`]);
+ if(prev){const ch=R.map(r=>({d:r.d,x:r.n-(pR[r.d]?.n||0)})).filter(c=>pR[c.d]);const up=[...ch].sort((a,b)=>b.x-a.x)[0],dn=[...ch].sort((a,b)=>a.x-b.x)[0];if(up&&up.x>0)ins.push(['up','Önceki denemeye göre en çok artan',`${up.d}: +${n1(up.x)} net`]);if(dn&&dn.x<0)ins.push(['dn','Önceki denemeye göre en çok düşen',`${dn.d}: ${n1(dn.x)} net`])}
+ const sr=rankTxt(e.sinif),kr=rankTxt(e.kurum);
+ const hmax=Math.max(...L.map(examNet),1);
+ const bars=L.map(x=>{const v=examNet(x);return`<button data-a="exSel" data-v="${x.id}" class="${x.id===e.id?'on':''}" aria-pressed="${x.id===e.id}" title="${esc(x.ad||'')}"><em><b>${n1(v)}</b><i style="height:${Math.max(4,Math.round(v/hmax*100))}%"></i></em><span>${esc(fmtD(x.tarih)).replace(' ','<br>')}</span></button>`}).join('');
+ const hT=HATA.reduce((a,[k])=>a+(+e.hata?.[k]||0),0);const ks=String(e.konular||'').split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean);
+ return`<div class="pan exd">
+<div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px"><div><div class="muted sm">${esc(TURAD[e.tur]||e.tur)} · ${esc(fmtD(e.tarih))} ${esc((e.tarih||'').slice(0,4))}</div><h2 style="margin-top:4px">${esc(e.ad||'Deneme')}</h2></div>
+<div class="row" style="gap:6px"><button class="btn s" data-a="exSel" data-v="${prev?.id||''}" ${prev?'':'disabled'} aria-label="Önceki deneme">‹</button><button class="btn s" data-a="exSel" data-v="${next?.id||''}" ${next?'':'disabled'} aria-label="Sonraki deneme">›</button></div></div>
+<div class="grid g4" style="margin-top:16px">
+<div class="fig"><b>${n1(tot)}<small class="muted" style="font-size:.45em"> /${max}</small></b><span>toplam net ${ar(dl)}${tot>=best&&L.length>1?' · <span style="color:var(--ok);font-weight:700">en yüksek</span>':''}</span></div>
+<div class="fig"><b>%${n1(Math.round(pct*1000)/10)}</b><span>başarı · ortalama ${n1(avg)} net</span></div>
+${e.puan?`<div class="fig"><b>${esc(e.puan)}</b><span>${esc(TURAD[e.tur]||e.tur)} puanı</span></div>`:''}
+${sr?`<div class="fig"><b>${sr.r}<small class="muted" style="font-size:.45em"> /${sr.t}</small></b><span>sınıf sırası · ilk %${sr.p}</span></div>`:''}
+${kr?`<div class="fig"><b>${kr.r.toLocaleString('tr-TR')}<small class="muted" style="font-size:.45em"> /${kr.t.toLocaleString('tr-TR')}</small></b><span>kurum sırası · ilk %${kr.p}</span></div>`:''}
+<div class="fig"><b>${sD}<small class="muted" style="font-size:.45em"> D</small> ${sY}<small class="muted" style="font-size:.45em"> Y</small> ${sB}<small class="muted" style="font-size:.45em"> B</small></b><span>soru dağılımı</span></div></div>
+<div class="scroll" style="margin-top:16px"><table class="exT"><thead><tr><th>Ders</th><th>D</th><th>Y</th><th>B</th><th>Net</th><th style="width:26%">Başarı</th><th>Öncekine göre</th><th>Ortalaması</th></tr></thead><tbody>
+${R.map(r=>{const q=r.m?Math.max(0,r.n/r.m):0;const pv=pR[r.d];const da=dAvg(r.d);return`<tr><td><b>${esc(r.d)}</b> <span class="muted sm">/${r.m}</span></td><td>${r.D}</td><td>${r.Y||''}</td><td class="muted">${r.B}</td><td><b>${n1(r.n)}</b></td><td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="bar ${q>=.6?'g':''}" style="flex:1"><i style="width:${Math.round(q*100)}%"></i></div><span class="sm muted" style="width:3em;text-align:end">%${Math.round(q*100)}</span></div></td><td class="sm">${pv?ar(r.n-pv.n):'<span class="muted">–</span>'}</td><td class="sm muted">${da==null?'–':n1(da)}</td></tr>`}).join('')}
+<tr class="tot"><td><b>Toplam</b></td><td>${sD}</td><td>${sY}</td><td class="muted">${sB}</td><td><b>${n1(tot)}</b></td><td><div class="row" style="gap:8px;flex-wrap:nowrap"><div class="bar" style="flex:1"><i style="width:${Math.round(pct*100)}%"></i></div><span class="sm muted" style="width:3em;text-align:end">%${Math.round(pct*100)}</span></div></td><td class="sm">${prev?ar(dl):''}</td><td class="sm muted">${n1(avg)}</td></tr></tbody></table></div>
+${(e.gizle||[]).length?`<p class="note">Bu denemede ${esc(e.gizle.join(', '))} soruları Matematik satırına dahil.</p>`:''}
+<div class="grid g2" style="margin-top:16px;align-items:start">
+<div><h3 style="font-size:16px">Bu denemeden çıkanlar</h3>${ins.map(([c,t,s])=>`<div class="alert"><i class="${c==='up'?'o':c==='dn'?'':'m'}"></i><div><b>${esc(t)}</b><div class="muted sm">${esc(s)}</div></div></div>`).join('')}</div>
+<div><h3 style="font-size:16px">${esc(TURAD[e.tur]||e.tur)} denemeleri</h3><p class="note">Bir sütuna dokunarak o denemeyi açın.</p><div class="exbars">${bars}</div></div></div>
+${hT||ks.length||e.not?`<div class="grid g2" style="margin-top:16px;align-items:start">${hT?`<div><h3 style="font-size:16px">Hata sepeti</h3>${HATA.filter(([k])=>+e.hata?.[k]).map(([k,l])=>`<div style="margin-top:8px"><div class="row" style="justify-content:space-between"><span class="sm">${l}</span><b>${e.hata[k]}</b></div><div class="bar"><i style="width:${Math.round(e.hata[k]/hT*100)}%"></i></div></div>`).join('')}</div>`:''}<div>${ks.length?`<h3 style="font-size:16px">Yanlış / boş konular</h3><div class="chips">${ks.map(k=>`<span class="tag">${esc(k)}</span>`).join('')}</div>`:''}${e.not?`<h3 style="font-size:16px;margin-top:${ks.length?12:0}px">Not</h3><p class="sm" style="margin:6px 0 0">${esc(e.not)}</p>`:''}</div></div>`:''}
+<div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn x s" data-a="exDel" data-v="${e.id}">${S.arm==='e'+e.id?'Silinsin mi?':'Denemeyi sil'}</button></div></div>`;
+}
 function vExams(){
  const p=cur();if(!turler(p).includes(S.examTur))S.examTur=turler(p)[0];const t=S.examTur;const L=dersOf(t,p.alan);
  const list=[...S.exams].sort((a,b)=>(b.tarih||'').localeCompare(a.tarih||''));
+ const sel=list.find(x=>x.id===S.exSel)||list[0];
+ const mi=L.findIndex(x=>x[0]==='Matematik'),gi=L.findIndex(x=>x[0]==='Geometri');
  const inp=(id,m)=>`<input id="${id}" data-f="ex" type="number" inputmode="numeric" min="0" max="${m}" style="min-height:38px;padding:4px 6px">`;
- return`<div class="grid g2" style="align-items:start">
+ const dTxt=e=>{const L2=examsOf(e.tur);const k=L2.findIndex(x=>x.id===e.id);return k>0?examNet(e)-examNet(L2[k-1]):null};
+ return`${sel?exDetail(sel):''}<div class="grid g2 ${sel?'sec':''}" style="align-items:start">
 <div class="pan"><div class="row" style="justify-content:space-between"><h2>Deneme gir</h2><div class="row" style="gap:6px">${turler(p).length>1?turler(p).map(x=>`<button class="btn s ${t===x?'k':''}" data-a="exT" data-v="${x}">${x}</button>`).join(''):''}</div></div>
 <div class="grid g4" style="gap:10px;margin-top:14px"><label>Deneme adı<input id="exAd" placeholder="ör. Kurum ${t} 5"></label><label>Tarih<input id="exTar" type="date" value="${today()}"></label></div>
+${mi>=0&&gi>=0?`<label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px"><input type="checkbox" id="exBir" data-f="ex" style="width:22px;height:22px"> Matematik ve geometri karnede tek satır (${L[mi][1]+L[gi][1]} soru)</label>`:''}
 <table style="margin-top:12px"><thead><tr><th>Ders</th><th>D</th><th>Y</th><th>B</th><th>Net</th></tr></thead><tbody>
-${L.map(([d,m],i)=>`<tr><td><b>${esc(d)}</b> <span class="muted sm">/${m}</span></td><td>${inp('exD'+i,m)}</td><td>${inp('exY'+i,m)}</td><td id="exB${i}" class="muted">–</td><td id="exN${i}" style="font-weight:700">–</td></tr>`).join('')}
+${L.map(([d,m],i)=>`<tr id="exR${i}"><td><b>${esc(d)}</b> <span class="muted sm" id="exM${i}">/${m}</span></td><td>${inp('exD'+i,m)}</td><td>${inp('exY'+i,m)}</td><td id="exB${i}" class="muted">–</td><td id="exN${i}" style="font-weight:700">–</td></tr>`).join('')}
 <tr><td><b>Toplam</b></td><td></td><td></td><td id="exBT" class="muted"></td><td id="exTot" style="font-weight:800;color:var(--acc)">–</td></tr></tbody></table>
+<details style="margin-top:12px"><summary class="sm" style="cursor:pointer;font-weight:700">Puan ve sıralama (karnede varsa)</summary><div class="grid g4" style="gap:10px;margin-top:8px"><label>${t==='LGS'?'LGS':TURAD[t]||t} puanı<input id="exPu" inputmode="decimal" placeholder="ör. 299,58"></label><label>Sınıf sırası<input id="exSi" placeholder="ör. 84/119"></label><label>Kurum sırası<input id="exKu" placeholder="ör. 829/1298"></label></div></details>
 <h3 style="margin-top:16px;font-size:16px">Hata sepeti</h3><p class="note">Yanlış ve boşların kaçı hangi sebepten? Tahmini de olsa girin.</p>
 <div class="grid g4" style="gap:10px;margin-top:8px">${HATA.map(([k,l])=>`<label>${l}<input id="exH_${k}" type="number" inputmode="numeric" min="0"></label>`).join('')}</div>
 <label style="margin-top:12px">Yanlış / boş yapılan konular<div class="row" style="gap:6px;flex-wrap:nowrap"><input id="exKi" list="konuDL" placeholder="Konu yazın veya seçin"><button class="btn s" data-a="exKadd">Ekle</button></div></label>
 <textarea id="exK" placeholder="Paragraf, Problemler, Optik" style="margin-top:6px;min-height:60px"></textarea>
 <button class="btn p" style="margin-top:12px" data-a="exSave">Denemeyi kaydet</button></div>
-<div class="pan"><h3>Girilen denemeler</h3>${list.length?`<table class="stack" style="margin-top:8px"><thead><tr><th>Tarih</th><th>Deneme</th><th>Tür</th><th>Net</th><th></th></tr></thead><tbody>${list.map(e=>`<tr><td>${esc(fmtD(e.tarih))}</td><td>${esc(e.ad||'-')}</td><td>${esc(e.tur)}</td><td><b>${n1(examNet(e))}</b></td><td><button class="btn x s" data-a="exDel" data-v="${e.id}">${S.arm==='e'+e.id?'Silinsin mi?':'Sil'}</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty" style="margin-top:12px">Henüz deneme girilmedi.</div>'}</div></div>`;
+<div class="pan"><h3>Girilen denemeler</h3>${list.length?`<p class="note">Ayrıntısını görmek için bir denemeye dokunun.</p><div class="exl">${list.map(e=>{const d=dTxt(e);return`<button data-a="exSel" data-v="${e.id}" class="${sel&&sel.id===e.id?'on':''}" aria-pressed="${!!(sel&&sel.id===e.id)}"><span><b>${esc(e.ad||'Deneme')}</b><span class="muted sm">${esc(fmtD(e.tarih))} · ${esc(TURAD[e.tur]||e.tur)}${e.puan?` · ${esc(e.puan)} puan`:''}</span></span><span class="exn"><b>${n1(examNet(e))}</b>${d==null?'':`<span class="${d>=0?'up':'dn'} sm">${d>=0?'▲':'▼'}${n1(Math.abs(d))}</span>`}</span></button>`}).join('')}</div>`:'<div class="empty" style="margin-top:12px">Henüz deneme girilmedi.</div>'}</div></div>`;
 }
-function liveNet(){const p=cur();if(!p)return;const L=dersOf(S.examTur,p.alan);let tot=0,bt=0,any=false;L.forEach(([d,m],i)=>{const D=$('#exD'+i)?.value,Y=$('#exY'+i)?.value;const c=$('#exN'+i),b=$('#exB'+i);if(!c)return;if(D===''&&Y===''){c.textContent='–';b.textContent='–';return}any=true;const n=net(D,Y,cz(S.examTur));tot+=n;const bo=m-(+D||0)-(+Y||0);bt+=Math.max(0,bo);b.textContent=bo;c.textContent=n1(n);c.style.color=bo<0?'var(--acc)':''});const t=$('#exTot');if(t)t.textContent=any?n1(tot):'–';const B=$('#exBT');if(B)B.textContent=any?bt:''}
-
+function exBir(){const p=cur();const L=dersOf(S.examTur,p.alan);const mi=L.findIndex(x=>x[0]==='Matematik'),gi=L.findIndex(x=>x[0]==='Geometri');const on=!!$('#exBir')?.checked;if(mi<0||gi<0)return{on:false,L};const r=$('#exR'+gi);if(r)r.hidden=on;const M=on?L[mi][1]+L[gi][1]:L[mi][1];const mm=$('#exM'+mi);if(mm)mm.textContent='/'+M;for(const k of['exD','exY']){const x=$('#'+k+mi);if(x)x.max=M}return{on,L:L.map(([d,m],i)=>i===mi?[d,M]:[d,m]),gi}}
+function liveNet(){const p=cur();if(!p)return;const{on,L,gi}=exBir();let tot=0,bt=0,any=false;L.forEach(([d,m],i)=>{if(on&&i===gi)return;const D=$('#exD'+i)?.value,Y=$('#exY'+i)?.value;const c=$('#exN'+i),b=$('#exB'+i);if(!c)return;if(D===''&&Y===''){c.textContent='–';b.textContent='–';return}any=true;const n=net(D,Y,cz(S.examTur));tot+=n;const bo=m-(+D||0)-(+Y||0);bt+=Math.max(0,bo);b.textContent=bo;c.textContent=n1(n);c.style.color=bo<0?'var(--acc)':''});const t=$('#exTot');if(t)t.textContent=any?n1(tot):'–';const B=$('#exBT');if(B)B.textContent=any?bt:''}
 function vAnalysis(){
  const p=cur();const TT=turler(p);const T=examsOf(TT[0]),A=TT[1]?examsOf(TT[1]):[];
  const fig=(L,lab,h)=>{if(!L.length)return`<div class="fig"><b>–</b><span>${lab}</span></div>`;const a=examNet(L.at(-1)),b=L.length>1?examNet(L.at(-2)):null;const d=b==null?'':`<span class="${a>=b?'up':'dn'}" style="font-weight:700"> ${a>=b?'▲':'▼'} ${n1(Math.abs(a-b))}</span>`;return`<div class="fig"><b>${n1(a)}</b><span>${lab}${d}${h?` · hedef ${esc(h)}`:''}</span></div>`};
@@ -795,10 +843,12 @@ document.addEventListener('click',e=>{
  case'bdel':{const id=b.dataset.b;if(arm('b'+id)){S.books=S.books.filter(x=>x.id!==id);del(`${base()}/kitaplar/${id}`);render()}break}
  case'exT':S.examTur=v;render();break;
  case'exKadd':{const x=val('exKi');if(!x)return;const t=$('#exK');t.value=(t.value.trim()?t.value.trim().replace(/,\s*$/,'')+', ':'')+x;$('#exKi').value='';break}
- case'exSave':{const L=dersOf(S.examTur,p.alan);const sonuc={};let bad='';L.forEach(([d,m],i)=>{const D=+val('exD'+i)||0,Y=+val('exY'+i)||0;if(D+Y>m)bad=d;if(D||Y)sonuc[d]={d:D,y:Y}});
+ case'exSave':{const{on,L,gi}=exBir();const sonuc={};let bad='';L.forEach(([d,m],i)=>{if(on&&i===gi)return;const D=+val('exD'+i)||0,Y=+val('exY'+i)||0;if(D+Y>m)bad=d;if(D||Y){sonuc[d]={d:D,y:Y};if(on&&d==='Matematik')sonuc[d].m=m}});
   if(bad){toast(`${bad}: doğru + yanlış soru sayısını aşıyor`);return}if(!Object.keys(sonuc).length){toast('En az bir ders girin');return}
   const hata={};HATA.forEach(([k])=>{const x=+val('exH_'+k);if(x)hata[k]=x});
-  saveExam({id:uid(),tur:S.examTur,ad:val('exAd'),tarih:val('exTar')||today(),sonuc,hata,konular:val('exK')});render();toast('Deneme kaydedildi');break}
+  const e={id:uid(),tur:S.examTur,ad:val('exAd'),tarih:val('exTar')||today(),sonuc,hata,konular:val('exK')};if(on)e.gizle=['Geometri'];const pu=val('exPu'),si=val('exSi'),ku=val('exKu');if(pu)e.puan=pu;if(si)e.sinif=si;if(ku)e.kurum=ku;
+  saveExam(e);S.exSel=e.id;render();scrollTo(0,0);toast('Deneme kaydedildi');break}
+ case'exSel':if(v){S.exSel=v;render();const d=$('.exd');if(d)d.scrollIntoView({behavior:'smooth',block:'start'})}break;
  case'exDel':if(arm('e'+v)){S.exams=S.exams.filter(x=>x.id!==v);del(`${base()}/denemeler/${v}`);render()}break;
  case'toTekrar':{const want=new Set();for(const e of S.exams.slice().sort((a,b)=>(b.tarih||'').localeCompare(a.tarih||'')).slice(0,10))String(e.konular||'').split(/[,\n;]+/).map(x=>x.trim().toLocaleLowerCase('tr')).filter(Boolean).forEach(x=>want.add(x));
   let n=0;for(const d of dersKeys(p.alan))for(const k of konuList(d))if(want.has(k.toLocaleLowerCase('tr'))){const o={...kget(d,k),eksik:true};if((o.durum||0)>=2){o.durum=2;o.sonraki=today()}ksave(o);n++}
