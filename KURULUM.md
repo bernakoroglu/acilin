@@ -1,4 +1,4 @@
-# YKS Koçluk sitesi · @acilinbenogretmennim
+# Açılın Ben Öğretmen · Koçluk sitesi · @acilinbenogretmennim
 
 TYT-AYT öğrencileri için koçluk takip sitesi. Koç tüm öğrencilerini görür; her öğrenci kendi e-posta ve şifresiyle girip yalnızca kendi ekranını görür. Telefona uygulama gibi eklenebilir.
 
