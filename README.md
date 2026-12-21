@@ -10,7 +10,7 @@ Kurulum yaklaşık 20 dakika sürer ve ücretsizdir. Üç adım var: veritabanı
 
 1. **supabase.com** adresine gidin, **Start your project** deyin ve **GitHub ile giriş yapın**.
 2. **New project** deyin:
-   - Name: `yks-kocluk`
+   - Name: `acilin`
    - Database Password: güçlü bir şifre seçin ve bir yere not edin.
    - Region: **Central EU (Frankfurt)**
 3. Proje açılınca soldaki menüden **SQL Editor**'e girin, **New query** deyin.
@@ -19,15 +19,15 @@ Kurulum yaklaşık 20 dakika sürer ve ücretsizdir. Üç adım var: veritabanı
 ## 2. Dosyaları GitHub'a yükleyin
 
 1. **github.com**'da sağ üstteki **+** düğmesinden **New repository** deyin.
-   - Repository name: `yks-kocluk`
+   - Repository name: `acilin`
    - **Public** seçili kalsın. Ücretsiz yayın için gerekli; kodda gizli bilgi yok.
    - **Create repository** deyin.
 2. Açılan sayfada **uploading an existing file** bağlantısına tıklayın.
-3. Zip'i açın, `yks-kocluk` klasörüne girin ve **içindeki bütün dosya ve klasörleri** sürükleyip bırakın (klasörün kendisini değil): `index.html`, `app.js`, `styles.css`, `config.js`, `sw.js`, `manifest.webmanifest`, `icons` ve `vendor` klasörleri.
+3. Zip'i açın, `acilin` klasörüne girin ve **içindeki bütün dosya ve klasörleri** sürükleyip bırakın (klasörün kendisini değil): `index.html`, `app.js`, `styles.css`, `config.js`, `sw.js`, `manifest.webmanifest`, `icons` ve `vendor` klasörleri.
    **Yedek dosyasını (…-yedek.json) yüklemeyin.** İçinde öğrenci bilgisi var ve depo herkese açık.
 4. **Commit changes** deyin.
 5. **Settings > Pages** bölümüne girin. Source: **Deploy from a branch**, Branch: **main** ve **/(root)** seçip **Save** deyin.
-6. 1-2 dakika sonra adresiniz aynı sayfada görünür: `https://KULLANICIADINIZ.github.io/yks-kocluk/`
+6. 1-2 dakika sonra adresiniz aynı sayfada görünür: `https://KULLANICIADINIZ.github.io/acilin/`
 
 ## 3. İkisini birbirine bağlayın
 
@@ -36,7 +36,7 @@ Kurulum yaklaşık 20 dakika sürer ve ücretsizdir. Üç adım var: veritabanı
    - **anon public** anahtarı (uzun bir metin)
 2. GitHub'da `config.js` dosyasını açın, kalem simgesine tıklayın, iki bilgiyi tırnakların içine yapıştırın ve **Commit changes** deyin.
 3. Supabase'de **Authentication > URL Configuration** bölümüne girin:
-   - **Site URL** alanına site adresinizi yazın: `https://KULLANICIADINIZ.github.io/yks-kocluk/`
+   - **Site URL** alanına site adresinizi yazın: `https://KULLANICIADINIZ.github.io/acilin/`
    - **Redirect URLs** listesine aynı adresi ekleyin.
    Bu ayar, onay ve şifre sıfırlama e-postalarındaki bağlantıların sitenize dönmesini sağlar.
 
