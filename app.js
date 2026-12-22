@@ -887,9 +887,10 @@ document.addEventListener('change',e=>{const el=e.target,f=el.dataset?.f;
  if(f==='imp'&&el.files?.[0]){el.files[0].text().then(t=>importBackup(JSON.parse(t))).catch(()=>toast('Dosya okunamadı'));el.value=''}
 });
 async function importBackup(j){if(S.role!=='koc')return;const st=j?.ogrenci;if(!st?.id||!st.ad){toast('Geçersiz yedek dosyası');return}
- if(S.students.find(x=>x.id===st.id)&&S.arm!=='imp'+st.id){S.arm='imp'+st.id;toast('Bu öğrenci zaten var; üzerine yazmak için dosyayı tekrar seçin');return}
- S.arm='';toast('Yükleniyor…');try{await S.db.doc('ogrenciler/'+st.id).set(st);let n=0;for(const[k,arr]of Object.entries(j.kayitlar||{}))for(const d of arr||[]){if(!d?.id)continue;await S.db.doc(`ogrenciler/${st.id}/${k}/${d.id}`).set(d);n++}
- toast(`${st.ad} yüklendi (${n} kayıt)`);S.sid=st.id;try{localStorage.setItem('yks_sid',st.id)}catch(x){}S.tab='ozet';pickStudent(st.id)}catch(err){toast('Yüklenemedi: '+(err?.message||err))}}
+ const ekle=!!j.ekle;if(ekle&&!S.students.find(x=>x.id===st.id)){toast(`${st.ad} bulunamadı; önce öğrencinin kendi yedeğini yükleyin`);return}
+ if(!ekle&&S.students.find(x=>x.id===st.id)&&S.arm!=='imp'+st.id){S.arm='imp'+st.id;toast('Bu öğrenci zaten var; üzerine yazmak için dosyayı tekrar seçin');return}
+ S.arm='';toast('Yükleniyor…');try{if(!ekle)await S.db.doc('ogrenciler/'+st.id).set(st);let n=0;for(const[k,arr]of Object.entries(j.kayitlar||{}))for(const d of arr||[]){if(!d?.id)continue;await S.db.doc(`ogrenciler/${st.id}/${k}/${d.id}`).set(d);n++}
+ toast(ekle?`${st.ad}: ${n} kayıt eklendi`:`${st.ad} yüklendi (${n} kayıt)`);S.sid=st.id;try{localStorage.setItem('yks_sid',st.id)}catch(x){}S.tab='ozet';pickStudent(st.id)}catch(err){toast('Yüklenemedi: '+(err?.message||err))}}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.inst=e;instBar()});
 function instBar(){const el=$('#inst');if(!el)return;const st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let dis=false;try{dis=localStorage.getItem('yks_inst')==='x'}catch(e){}const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
  if(st||dis||!(S.inst||ios)){el.hidden=true;return}el.hidden=false;
