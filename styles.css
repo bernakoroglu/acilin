@@ -180,3 +180,14 @@ a.btn{color:var(--ink)}
 .exbars button.on i{background:var(--acc)}
 .exbars b{font-size:12px}.exbars span{font-size:11px;color:var(--mut);line-height:1.1;text-align:center}
 .exbars em{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;font-style:normal;width:100%;min-height:0}
+
+.kbar{height:8px;background:var(--ln);border-radius:9px;overflow:hidden}.kbar i{display:block;height:100%;border-radius:9px}
+details.kr{border-bottom:1px solid var(--ln);padding:10px 0}
+details.kr>summary,.krow{display:grid;grid-template-columns:minmax(0,1fr) auto 80px 42px;gap:10px;align-items:center;cursor:pointer;list-style:none;min-height:34px}
+details.kr>summary::-webkit-details-marker,details.kk>summary::-webkit-details-marker{display:none}
+details.kr>summary b:first-child{font-size:16px}
+details.kk>summary{list-style:none;cursor:pointer}
+.krow{padding:6px 0 6px 10px;border-top:1px dashed var(--ln);font-size:14px}
+.krow.ks{padding-left:26px;font-size:13px;color:var(--mut)}
+details.kk[open]>summary .krow{font-weight:700}
+@media(max-width:560px){details.kr>summary,.krow{grid-template-columns:minmax(0,1fr) 60px 38px}details.kr>summary>span,.krow>span.muted{display:none}}

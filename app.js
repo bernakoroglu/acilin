@@ -106,8 +106,9 @@ function sub(path,fn){const u=S.db.collection(path).onSnapshot(s=>fn(mapDocs(s))
 function pickStudent(id){
  S.sid=id;if(!S.lock)try{localStorage.setItem('yks_sid',id||'')}catch(e){}
  S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];
- S.books=[];S.exams=[];S.plans={};S.goals=[];S.konu={};S.meets=[];S.oyun=null;S.wrot=0;S.yanlis=[];S.hb=[];S.ynew=null;
+ S.books=[];S.exams=[];S.plans={};S.goals=[];S.konu={};S.meets=[];S.oyun=null;S.wrot=0;S.yanlis=[];S.hb=[];S.ynew=null;S.karne=[];
  if(S.db&&id){
+  sub(`${base()}/karne`,a=>{S.karne=a.sort((x,y)=>(y.tarih||'').localeCompare(x.tarih||''));soft()});
   sub(`${base()}/kitaplar`,a=>{S.books=a.sort((x,y)=>(x.sira||0)-(y.sira||0));soft()});
   sub(`${base()}/denemeler`,a=>{S.exams=a;soft()});
   sub(`${base()}/plan`,a=>{S.plans=Object.fromEntries(a.map(p=>[p.id,p]));soft()});
@@ -463,6 +464,21 @@ ${L.map(([d,m],i)=>`<tr id="exR${i}"><td><b>${esc(d)}</b> <span class="muted sm"
 }
 function exBir(){const p=cur();const L=dersOf(S.examTur,p.alan);const mi=L.findIndex(x=>x[0]==='Matematik'),gi=L.findIndex(x=>x[0]==='Geometri');const on=!!$('#exBir')?.checked;if(mi<0||gi<0)return{on:false,L};const r=$('#exR'+gi);if(r)r.hidden=on;const M=on?L[mi][1]+L[gi][1]:L[mi][1];const mm=$('#exM'+mi);if(mm)mm.textContent='/'+M;for(const k of['exD','exY']){const x=$('#'+k+mi);if(x)x.max=M}return{on,L:L.map(([d,m],i)=>i===mi?[d,M]:[d,m]),gi}}
 function liveNet(){const p=cur();if(!p)return;const{on,L,gi}=exBir();let tot=0,bt=0,any=false;L.forEach(([d,m],i)=>{if(on&&i===gi)return;const D=$('#exD'+i)?.value,Y=$('#exY'+i)?.value;const c=$('#exN'+i),b=$('#exB'+i);if(!c)return;if(D===''&&Y===''){c.textContent='–';b.textContent='–';return}any=true;const n=net(D,Y,cz(S.examTur));tot+=n;const bo=m-(+D||0)-(+Y||0);bt+=Math.max(0,bo);b.textContent=bo;c.textContent=n1(n);c.style.color=bo<0?'var(--acc)':''});const t=$('#exTot');if(t)t.textContent=any?n1(tot):'–';const B=$('#exBT');if(B)B.textContent=any?bt:''}
+const kcol=v=>v>=70?'var(--ok)':v>=40?'#c98a12':'var(--acc)';
+const kbar=v=>`<div class="kbar"><i style="width:${Math.max(2,v)}%;background:${kcol(v)}"></i></div>`;
+const kpc=o=>o.ss?Math.round(o.d/o.ss*100):0;
+function karneHtml(){
+ const K=(S.karne||[])[0];if(!K)return'';
+ const all=K.dersler.flatMap(d=>d.konular.map(k=>({...k,ders:d.ders})));
+ const weak=all.filter(k=>k.ss>=3).sort((a,b)=>kpc(a)-kpc(b)||b.ss-a.ss).slice(0,10);
+ const strong=all.filter(k=>k.ss>=4&&kpc(k)>=80).sort((a,b)=>kpc(b)-kpc(a)||b.ss-a.ss).slice(0,6);
+ const row=(k,sub)=>`<div class="krow${sub?' ks':''}"><span>${esc(k.ad)}</span><span class="muted sm">${k.ss} soru · <b class="up">${k.d}D</b> <b class="dn">${k.y}Y</b> ${k.b}B</span>${kbar(kpc(k))}<b style="color:${kcol(kpc(k))}">%${kpc(k)}</b></div>`;
+ return`<div class="pan sec"><h2>Konu başarı analizi</h2><p class="note">${esc(K.kaynak||'Kurum karnesi')} · ${esc(K.aciklama||'')} · ${fmtD(K.tarih)}. Yüzde, o konuda gelen soruların kaçının doğru yapıldığını gösterir.</p>
+<div class="grid g2" style="margin-top:12px;align-items:start"><div><h3 class="dn" style="margin-bottom:6px">Önce bunlar</h3>${weak.map(k=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--ln)"><span><span class="tag n">${esc(k.ders)}</span> ${esc(k.ad)}</span><b style="color:${kcol(kpc(k))}">%${kpc(k)}</b></div>`).join('')}</div>
+<div><h3 class="up" style="margin-bottom:6px">Güçlü olduğun konular</h3>${strong.map(k=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--ln)"><span><span class="tag o">${esc(k.ders)}</span> ${esc(k.ad)}</span><b class="up">%${kpc(k)}</b></div>`).join('')||'<p class="note">Henüz yok.</p>'}</div></div>
+<div style="margin-top:16px">${K.dersler.map(d=>`<details class="kr"><summary><b>${esc(d.ders)}</b><span class="muted sm">${d.ss} soru · ${d.d}D ${d.y}Y ${d.b}B</span>${kbar(kpc(d))}<b style="color:${kcol(kpc(d))}">%${kpc(d)}</b></summary>
+${d.konular.map(k=>k.alt&&k.alt.length>1?`<details class="kk"><summary>${row(k)}</summary>${k.alt.map(a=>row(a,1)).join('')}</details>`:row(k)).join('')}</details>`).join('')}</div>
+<p class="note" style="margin-top:10px">Derse dokununca konular, konuya dokununca alt başlıklar açılır.</p></div>`}
 function vAnalysis(){
  const p=cur();const TT=turler(p);const T=examsOf(TT[0]),A=TT[1]?examsOf(TT[1]):[];
  const fig=(L,lab,h)=>{if(!L.length)return`<div class="fig"><b>–</b><span>${lab}</span></div>`;const a=examNet(L.at(-1)),b=L.length>1?examNet(L.at(-2)):null;const d=b==null?'':`<span class="${a>=b?'up':'dn'}" style="font-weight:700"> ${a>=b?'▲':'▼'} ${n1(Math.abs(a-b))}</span>`;return`<div class="fig"><b>${n1(a)}</b><span>${lab}${d}${h?` · hedef ${esc(h)}`:''}</span></div>`};
@@ -473,7 +489,7 @@ function vAnalysis(){
  const freq={};for(const e of recent.slice(0,10))for(const k of String(e.konular||'').split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean)){const key=k.toLocaleLowerCase('tr');freq[key]=freq[key]||{k,n:0};freq[key].n++}
  const top=Object.values(freq).sort((a,b)=>b.n-a.n).slice(0,12);
  const H={};let hT=0;for(const e of recent.slice(0,5))for(const[k]of HATA){H[k]=(H[k]||0)+(+e.hata?.[k]||0);hT+=+e.hata?.[k]||0}
- if(!S.exams.length)return`<div class="pan"><h2>Deneme analizi</h2><div class="empty" style="margin-top:14px">Analiz için önce Denemeler sekmesinden deneme sonuçlarını girin.</div></div>`;
+ if(!S.exams.length)return`<div class="pan"><h2>Deneme analizi</h2><div class="empty" style="margin-top:14px">Analiz için önce Denemeler sekmesinden deneme sonuçlarını girin.</div></div>${karneHtml()}`;
  const title=T.length>1?(examNet(T.at(-1))>=examNet(T.at(-2))?`${TURAD[TT[0]]} neti yükseliyor`:`Son ${TURAD[TT[0]]} denemesinde düşüş var`):'Deneme analizi';
  const hTop=hT?HATA.slice().sort((a,b)=>(H[b[0]]||0)-(H[a[0]]||0))[0]:null;
  const advice={bilgi:'Hataların çoğu bilgi eksiğinden: ilgili konulara konu tekrarı ve kolay-orta soru ekleyin.',dikkat:'Hataların çoğu dikkatsizlikten: soru kökünü işaretleme ve son 5 dakikada kontrol alışkanlığı çalışın.',sure:'Süre yetmiyor: süre tutarak branş denemeleri ve turlama tekniği çalışın.',yorum:'Soruyu yanlış yorumluyor: paragraf ve yeni nesil soru okuma pratiği ekleyin.'};
@@ -481,6 +497,7 @@ function vAnalysis(){
 <div class="grid g4" style="margin-top:16px">${fig(T,`son ${TURAD[TT[0]]} neti`,p.hedefTYT)}${TT[1]&&p.alan!=='DİL'?fig(A,'son AYT neti',p.hedefAYT):''}<div class="fig"><b>${S.exams.length}</b><span>deneme girildi</span></div><div class="fig"><b>${T.length?n1(T.slice(-3).reduce((a,e)=>a+examNet(e),0)/Math.min(3,T.length)):'–'}</b><span>${TURAD[TT[0]]} son 3 ortalama</span></div></div>
 <svg id="chart" width="100%" height="240" style="display:block;margin-top:18px" role="img" aria-label="Net gelişim grafiği"></svg></div>
 <div class="grid g2 sec" style="align-items:start">${TT.map(tbl).join('')}</div>
+${karneHtml()}
 <div class="grid g3 sec" style="align-items:start">
 <div class="pan"><h3>Hata sepeti</h3><p class="note">Son 5 denemedeki yanlış ve boşların sebebi.</p>${hT?HATA.map(([k,l])=>`<div style="margin-top:10px"><div class="row" style="justify-content:space-between"><span>${l}</span><b>${H[k]||0}</b></div><div class="bar"><i style="width:${Math.round((H[k]||0)/hT*100)}%"></i></div></div>`).join('')+`<p class="sm" style="margin:12px 0 0"><b>${esc(advice[hTop[0]])}</b></p>`:'<p class="note">Deneme girerken hata sepetini doldurursanız burada görünür.</p>'}</div>
 <div class="pan"><h3>Öncelikli dersler</h3><p class="note">Program oluşturulurken bu derslere daha çok blok verilir.</p>${weak.map((s,i)=>`<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln)"><b>${i+1}. ${esc(s.key)}</b><span class="dn" style="font-weight:700">%${Math.round(s.pct*100)}</span></div>`).join('')}</div>
