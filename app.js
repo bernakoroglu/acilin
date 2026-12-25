@@ -311,7 +311,7 @@ function vOzet(){
 <section class="pan"><div class="muted sm">${GUN[pd(td).getDay()]}, ${esc(fmtD(td))}</div><h2>${ds.tot?(ds.done===ds.tot?'Bugünün programı tamam':`Bugün ${ds.tot-ds.done} görev kaldı`):'Bugün için program yok'}</h2>
 <div class="grid g3" style="margin-top:16px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="fig"><b>${ds.done}/${ds.tot}</b><span>bugün görev</span></div><div class="fig"><b>${streak()}</b><span>gün seri</span></div><div class="fig"><b>${due}</b><span>tekrar sırası</span></div></div>
 <div class="bar g" style="margin:16px 0 6px"><i style="width:${ds.tot?Math.round(ds.done/ds.tot*100):0}%"></i></div>
-${plan.slice(0,6).map(t=>`<div class="row sm" style="padding:6px 0;gap:8px"><span>${t.yapildi?'✓':'○'}</span><span class="tag ${t.yapildi?'o':''}">${esc(t.ders)}</span><span style="${t.yapildi?'text-decoration:line-through;opacity:.6':''}">${esc(t.konu)}</span></div>`).join('')}
+${plan.slice(0,6).map(t=>`<div class="row sm" style="padding:6px 0;gap:8px"><span>${t.yapildi?'✓':'○'}</span>${t.saat?`<b>${esc(t.saat)}</b>`:''}<span class="tag ${t.yapildi?'o':''}">${esc(t.ders)}</span><span style="${t.yapildi?'text-decoration:line-through;opacity:.6':''}">${esc(t.konu)}</span></div>`).join('')}
 <div class="row" style="margin-top:12px"><button class="btn k" data-a="tab" data-v="bugun">Programa git</button>${plan.length?'':'<button class="btn p" data-a="gen">Bugünü oluştur</button>'}</div></section>
 <section class="pan"><h3>Koç uyarıları</h3>${A.length?A.map(([c,t,s])=>`<div class="alert"><i class="${c==='o'?'o':c==='m'?'m':''}"></i><div><b>${esc(t)}</b>${s?`<div class="muted sm">${esc(s)}</div>`:''}</div></div>`).join(''):'<p class="note">Şu an dikkat gerektiren bir durum yok.</p>'}</section>
 </div>
@@ -328,7 +328,7 @@ function vToday(){
  const hm=m=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
  const rows=plan.map((t,i)=>{const sm=/^\d{1,2}:\d{2}$/.test(t.saat||'')?t.saat.split(':').map(Number):null;const s=sm?sm[0]*60+sm[1]:at;at=s+(+t.sure||0)+10;const q=['soru','deneme','tekrar','konu'].includes(t.tur);
   return`<div class="task${t.yapildi?' done':''}"><button class="chk" data-a="tdone" data-i="${i}" aria-pressed="${!!t.yapildi}" aria-label="Tamamlandı">${t.yapildi?'✓':''}</button>
- <div><div class="tm">${hm(s)}–${hm(s+(+t.sure||0))} · ${esc(t.sure)} dk${t.gercek?` · gerçek ${esc(t.gercek)} dk`:''}</div><div class="tt">${t.eks?'Eksik kapatma: ':t.tur==='tekrar'?'Tekrar: ':''}${esc(t.konu||t.ders)}</div>
+ <div><div class="tm"><b style="font-size:16px;color:var(--ink,inherit)">${hm(s)}–${hm(s+(+t.sure||0))}</b> · ${esc(t.sure)} dk${t.gercek?` · gerçek ${esc(t.gercek)} dk`:''}</div><div class="tt">${t.eks?'Eksik kapatma: ':t.tur==='tekrar'?'Tekrar: ':''}${esc(t.konu||t.ders)}</div>
  <div class="row sm" style="gap:6px;margin-top:4px"><span class="tag">${esc(t.ders)}</span><span class="tag n">${esc(TUR[t.tur]||t.tur)}</span>${t.kitap?`<span class="muted">${esc(t.kitap)}</span>`:''}${t.hedefSoru?`<span class="muted">· hedef ${esc(t.hedefSoru)} soru</span>`:''}</div>
  <div class="qrow">${q?`<label>Soru<input type="number" inputmode="numeric" min="0" id="q_${t.id}_c" data-f="tq" data-i="${i}" data-k="cozulen" value="${esc(t.cozulen||'')}"></label><label>Yanlış<input type="number" inputmode="numeric" min="0" id="q_${t.id}_y" data-f="tq" data-i="${i}" data-k="yanlis" value="${esc(t.yanlis||'')}"></label><label>Boş<input type="number" inputmode="numeric" min="0" id="q_${t.id}_b" data-f="tq" data-i="${i}" data-k="bos" value="${esc(t.bos||'')}"></label>`:''}
  ${t.yapildi?'':t.basla?`<button class="btn s p" data-a="tstop" data-i="${i}">■ Durdur <span class="tmr" style="color:#fff" data-s="${esc(t.basla)}"></span></button>`:`<button class="btn s" data-a="tstart" data-i="${i}">▶ Kronometre</button>`}</div></div>
@@ -338,7 +338,7 @@ function vToday(){
  return`${motCard()}<div class="week">${days.map(d=>{const g=S.plans[d]?.gorevler||[];const k=g.filter(t=>t.yapildi).length;const dd=pd(d);return`<button data-a="day" data-v="${d}" aria-current="${d===S.day}" class="${d===td?'td':''}"><small>${GK[dd.getDay()]}</small><b>${dd.getDate()}</b><small>${g.length?k+'/'+g.length:'–'}</small></button>`}).join('')}</div>
 <div class="row" style="justify-content:space-between"><button class="btn s" data-a="wk" data-v="-7">‹ Önceki</button><button class="btn s" data-a="day" data-v="${td}">Bugün</button><button class="btn s" data-a="wk" data-v="7">Sonraki ›</button></div>
 <div class="grid g2" style="align-items:start;margin-top:14px">
-<section class="pan"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="muted sm">${GUN[pd(S.day).getDay()]} · hedef ${dayHours(p,S.day)} saat</div><h2>${esc(fmtD(S.day))}</h2></div>
+<section class="pan"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="muted sm">${GUN[pd(S.day).getDay()]} · hedef ${dayHours(p,S.day)} saat</div><h2>${esc(fmtD(S.day))} ${GUN[pd(S.day).getDay()]}</h2></div>
 <div class="row" style="gap:16px"><div class="fig"><b>${ds.done}/${ds.tot}</b><span>görev</span></div><div class="fig"><b>${Math.round(ds.min/6)/10}</b><span>saat</span></div><div class="fig"><b>${ds.soru}</b><span>soru</span></div></div></div>
 ${plan.length?`<div class="bar g" style="margin:14px 0 4px"><i style="width:${Math.round(ds.done/ds.tot*100)}%"></i></div>${rows}`:`<div class="empty" style="margin-top:14px">Bu gün için program yok. “Programı oluştur” ile sıradaki konulardan, tekrarı gelenlerden ve kitaplardan program hazırlanır.</div>`}
 </section>
@@ -542,7 +542,7 @@ function mailText(){
  if(S.mail==='gunluk'){const g=S.plans[S.day]?.gorevler||[];sub=`${p.ad} – ${fmtD(S.day)} ${GUN[pd(S.day).getDay()]} çalışma programı`;
   L.push(`Merhaba ${p.ad},`,'',`${fmtD(S.day)} ${GUN[pd(S.day).getDay()]} için çalışma programın:`,'');
   if(!g.length)L.push('(Bu gün için program henüz oluşturulmadı.)');
-  g.forEach((t,i)=>L.push(`${i+1}. [${t.yapildi?'x':' '}] ${t.ders} – ${t.eks?'Eksik kapatma: ':t.tur==='tekrar'?'Tekrar: ':''}${t.konu}${t.kitap?' ('+t.kitap+')':''} · ${t.sure} dk${t.hedefSoru?' · hedef '+t.hedefSoru+' soru':''}`));
+  g.forEach((t,i)=>L.push(`${i+1}. ${t.saat?t.saat+' · ':''}[${t.yapildi?'x':' '}] ${t.ders} – ${t.eks?'Eksik kapatma: ':t.tur==='tekrar'?'Tekrar: ':''}${t.konu}${t.kitap?' ('+t.kitap+')':''} · ${t.sure} dk${t.hedefSoru?' · hedef '+t.hedefSoru+' soru':''}`));
   const due=dueList(S.day);if(due.length)L.push('',`Tekrar sırası gelen konular: ${due.slice(0,8).map(o=>o.konu).join(', ')}`);
   L.push('','Bitirdiğin her görev için çözdüğün soru, yanlış ve boş sayısını yazıp bu maile cevap ver.','Kolay gelsin!')}
  else if(S.mail==='haftalik'){const w=weekStats(S.day);const r=weekRange(S.day);const k=konuStats();sub=`${p.ad} – haftalık koçluk raporu (${fmtD(r[0])} – ${fmtD(r[6])})`;
