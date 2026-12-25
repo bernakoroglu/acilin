@@ -326,7 +326,7 @@ function vToday(){
  const plan=S.plans[S.day]?.gorevler||[];const ds=dayStats(S.day);
  let tm=(p.baslangic||'09:00').split(':').map(Number);let at=tm[0]*60+(tm[1]||0);
  const hm=m=>`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
- const rows=plan.map((t,i)=>{const s=at;at+=(+t.sure||0)+10;const q=['soru','deneme','tekrar','konu'].includes(t.tur);
+ const rows=plan.map((t,i)=>{const sm=/^\d{1,2}:\d{2}$/.test(t.saat||'')?t.saat.split(':').map(Number):null;const s=sm?sm[0]*60+sm[1]:at;at=s+(+t.sure||0)+10;const q=['soru','deneme','tekrar','konu'].includes(t.tur);
   return`<div class="task${t.yapildi?' done':''}"><button class="chk" data-a="tdone" data-i="${i}" aria-pressed="${!!t.yapildi}" aria-label="Tamamlandı">${t.yapildi?'✓':''}</button>
  <div><div class="tm">${hm(s)}–${hm(s+(+t.sure||0))} · ${esc(t.sure)} dk${t.gercek?` · gerçek ${esc(t.gercek)} dk`:''}</div><div class="tt">${t.eks?'Eksik kapatma: ':t.tur==='tekrar'?'Tekrar: ':''}${esc(t.konu||t.ders)}</div>
  <div class="row sm" style="gap:6px;margin-top:4px"><span class="tag">${esc(t.ders)}</span><span class="tag n">${esc(TUR[t.tur]||t.tur)}</span>${t.kitap?`<span class="muted">${esc(t.kitap)}</span>`:''}${t.hedefSoru?`<span class="muted">· hedef ${esc(t.hedefSoru)} soru</span>`:''}</div>
