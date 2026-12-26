@@ -86,7 +86,7 @@ function saveBook(b){upsert(S.books,b);put(`${base()}/kitaplar/${b.id}`,b)}
 function saveExam(e){upsert(S.exams,e);put(`${base()}/denemeler/${e.id}`,e)}
 function saveGoal(g){upsert(S.goals,g);put(`${base()}/hedefler/${g.id}`,g)}
 function saveMeet(g){upsert(S.meets,g);put(`${base()}/gorusmeler/${g.id}`,g)}
-function savePlan(date,gorevler){const o={id:date,tarih:date,gorevler};S.plans[date]=o;put(`${base()}/plan/${date}`,o)}
+function savePlan(date,gorevler){const o={...(S.plans[date]||{}),id:date,tarih:date,gorevler};S.plans[date]=o;put(`${base()}/plan/${date}`,o)}
 
 /* ---------- konu takibi ---------- */
 const kkey=(d,k)=>d+'|'+k;
@@ -314,7 +314,7 @@ function vOzet(){
 <div class="bar g" style="margin:16px 0 6px"><i style="width:${ds.tot?Math.round(ds.done/ds.tot*100):0}%"></i></div>
 ${plan.slice(0,6).map(t=>`<div class="row sm" style="padding:6px 0;gap:8px"><span>${t.yapildi?'✓':'○'}</span>${t.saat?`<b>${esc(t.saat)}</b>`:''}<span class="tag ${t.yapildi?'o':''}">${esc(t.ders)}</span><span style="${t.yapildi?'text-decoration:line-through;opacity:.6':''}">${esc(t.konu)}</span></div>`).join('')}
 <div class="row" style="margin-top:12px"><button class="btn k" data-a="tab" data-v="bugun">Programa git</button>${plan.length?'':'<button class="btn p" data-a="gen">Bugünü oluştur</button>'}</div></section>
-<section class="pan"><h3>Koç uyarıları</h3>${A.length?A.map(([c,t,s])=>`<div class="alert"><i class="${c==='o'?'o':c==='m'?'m':''}"></i><div><b>${esc(t)}</b>${s?`<div class="muted sm">${esc(s)}</div>`:''}</div></div>`).join(''):'<p class="note">Şu an dikkat gerektiren bir durum yok.</p>'}</section>
+<section class="grid" style="gap:16px">${(()=>{const N=Object.values(S.plans).filter(x=>x.not).sort((a,b)=>b.tarih.localeCompare(a.tarih)).slice(0,5);return N.length?`<div class="pan"><h3>Değişiklik notları</h3>${N.map(x=>`<div style="padding:8px 0;border-bottom:1px solid var(--ln)"><button class="btn s" data-a="day" data-v="${x.tarih}" style="margin-bottom:4px">${esc(fmtD(x.tarih))} ${GUN[pd(x.tarih).getDay()]}</button><div class="sm" style="white-space:pre-wrap">${esc(x.not)}</div></div>`).join('')}</div>`:''})()}<section class="pan"><h3>Koç uyarıları</h3>${A.length?A.map(([c,t,s])=>`<div class="alert"><i class="${c==='o'?'o':c==='m'?'m':''}"></i><div><b>${esc(t)}</b>${s?`<div class="muted sm">${esc(s)}</div>`:''}</div></div>`).join(''):'<p class="note">Şu an dikkat gerektiren bir durum yok.</p>'}</section></section>
 </div>
 <div class="grid g4 sec"><div class="pan fig"><b>${Math.round(w.min/6)/10}</b><span>saat bu hafta</span></div><div class="pan fig"><b>${w.soru}</b><span>soru bu hafta${w.soru?` · %${Math.round(Math.max(0,w.soru-w.yan-w.bos)/w.soru*100)} doğru`:''}</span></div><div class="pan fig"><b>%${k.tot?Math.round(k.bit/k.tot*100):0}</b><span>konu bitti (${k.bit}/${k.tot})</span></div><div class="pan fig"><b>${T?n1(examNet(T)):'–'}${Ay?` <span style="font-size:.6em">/ ${n1(examNet(Ay))}</span>`:''}</b><span>son ${TURAD[TT[0]]}${Ay?' / AYT':''} neti</span></div></div>
 <div class="grid g2 sec" style="align-items:start">
@@ -336,12 +336,15 @@ function vToday(){
  <button class="btn x s" data-a="tdel" data-i="${i}" aria-label="Görevi sil">${S.arm==='t'+i?'Sil?':'✕'}</button></div>`}).join('');
  const opts=dersList(p.alan).map(d=>`<option>${esc(d)}</option>`).join('');
  const w=weekStats(S.day);
- return`${motCard()}<div class="week">${days.map(d=>{const g=S.plans[d]?.gorevler||[];const k=g.filter(t=>t.yapildi).length;const dd=pd(d);return`<button data-a="day" data-v="${d}" aria-current="${d===S.day}" class="${d===td?'td':''}"><small>${GK[dd.getDay()]}</small><b>${dd.getDate()}</b><small>${g.length?k+'/'+g.length:'–'}</small></button>`}).join('')}</div>
+ return`${motCard()}<div class="week">${days.map(d=>{const g=S.plans[d]?.gorevler||[];const k=g.filter(t=>t.yapildi).length;const dd=pd(d);return`<button data-a="day" data-v="${d}" aria-current="${d===S.day}" class="${d===td?'td':''}"><small>${GK[dd.getDay()]}</small><b>${dd.getDate()}</b><small>${g.length?k+'/'+g.length:'–'}${S.plans[d]?.not?' ✎':''}</small></button>`}).join('')}</div>
 <div class="row" style="justify-content:space-between"><button class="btn s" data-a="wk" data-v="-7">‹ Önceki</button><button class="btn s" data-a="day" data-v="${td}">Bugün</button><button class="btn s" data-a="wk" data-v="7">Sonraki ›</button></div>
 <div class="grid g2" style="align-items:start;margin-top:14px">
 <section class="pan"><div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="muted sm">${GUN[pd(S.day).getDay()]} · hedef ${dayHours(p,S.day)} saat</div><h2>${esc(fmtD(S.day))} ${GUN[pd(S.day).getDay()]}</h2></div>
 <div class="row" style="gap:16px"><div class="fig"><b>${ds.done}/${ds.tot}</b><span>görev</span></div><div class="fig"><b>${Math.round(ds.min/6)/10}</b><span>saat</span></div><div class="fig"><b>${ds.soru}</b><span>soru</span></div></div></div>
 ${plan.length?`<div class="bar g" style="margin:14px 0 4px"><i style="width:${Math.round(ds.done/ds.tot*100)}%"></i></div>${rows}`:`<div class="empty" style="margin-top:14px">Bu gün için program yok. “Programı oluştur” ile sıradaki konulardan, tekrarı gelenlerden ve kitaplardan program hazırlanır.</div>`}
+<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--ln)"><h3 style="margin-bottom:4px">Değişiklik notu</h3><p class="note" style="margin-bottom:8px">Programdan farklı çalıştıysan buraya yaz: hangi dersin hangi konusunu, ne kadar. Örn. “Hareket problemleri yerine yüzde devam ettim, 30 soru.”</p>
+<textarea id="dNot" rows="3" style="width:100%" placeholder="Konuyu ve ne yaptığını yaz">${esc(S.plans[S.day]?.not||'')}</textarea>
+<div class="row" style="justify-content:space-between;margin-top:8px"><span class="muted sm">${S.plans[S.day]?.notT?'Son kayıt: '+esc(S.plans[S.day].notT):''}</span><button class="btn p s" data-a="dnot">Notu kaydet</button></div></div>
 </section>
 <section class="grid" style="gap:16px">
 ${S.mode==='koc'?`<div class="pan"><h3>Programı hazırla</h3><p class="note" style="margin-bottom:12px">Sırası: deneme günü, aralıklı tekrarlar, sonra kitaplardaki ve konu listesindeki sıradaki konular. Zayıf ve hedefin gerisindeki derslere daha çok blok verilir. Elle eklenen görevler korunur.</p>
@@ -801,7 +804,7 @@ document.addEventListener('click',e=>{
  switch(a){
  case'tab':S.tab=v;if(!S.lock)try{history.replaceState(null,'','#'+v)}catch(x){}render();scrollTo(0,0);break;
  case'mode':if(S.lock)return;S.mode=S.mode==='koc'?'ogrenci':'koc';try{localStorage.setItem('yks_mode',S.mode)}catch(x){}render();break;
- case'day':S.day=v;render();break;
+ case'day':S.day=v;if(S.tab!=='bugun')S.tab='bugun';render();break;
  case'wk':S.day=addDays(S.day,+v);render();break;
  case'mday':S.day=addDays(S.day,+v);render();break;
  case'newStudent':{if(S.role!=='koc')return;const ad=val('nsAd');if(!ad){toast('Öğrenci adını yazın');return}const s={id:uid(),ad,sinav:$('#nsSinav').value,alan:$('#nsAlan').value,email:val('nsMail').toLowerCase(),saat:6,blok:50,baslangic:'09:00',denemeGunu:0,olusturma:new Date().toISOString()};saveStudent(s);pickStudent(s.id);S.tab='ozet';render();scrollTo(0,0);toast('Öğrenci eklendi');break}
@@ -866,7 +869,8 @@ document.addEventListener('click',e=>{
   const hata={};HATA.forEach(([k])=>{const x=+val('exH_'+k);if(x)hata[k]=x});
   const e={id:uid(),tur:S.examTur,ad:val('exAd'),tarih:val('exTar')||today(),sonuc,hata,konular:val('exK')};if(on)e.gizle=['Geometri'];const pu=val('exPu'),si=val('exSi'),ku=val('exKu');if(pu)e.puan=pu;if(si)e.sinif=si;if(ku)e.kurum=ku;
   saveExam(e);S.exSel=e.id;render();scrollTo(0,0);toast('Deneme kaydedildi');break}
- case'exSel':if(v){S.exSel=v;render();const d=$('.exd');if(d)d.scrollIntoView({behavior:'smooth',block:'start'})}break;
+ case'dnot':{const v=($('#dNot')?.value||'').trim();const o={...(S.plans[S.day]||{id:S.day,tarih:S.day,gorevler:[]}),not:v,notT:new Date().toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})};S.plans[S.day]=o;put(`${base()}/plan/${S.day}`,o);toast(v?'Not kaydedildi':'Not silindi');render();break}
+case'exSel':if(v){S.exSel=v;render();const d=$('.exd');if(d)d.scrollIntoView({behavior:'smooth',block:'start'})}break;
  case'exDel':if(arm('e'+v)){S.exams=S.exams.filter(x=>x.id!==v);del(`${base()}/denemeler/${v}`);render()}break;
  case'toTekrar':{const want=new Set();for(const e of S.exams.slice().sort((a,b)=>(b.tarih||'').localeCompare(a.tarih||'')).slice(0,10))String(e.konular||'').split(/[,\n;]+/).map(x=>x.trim().toLocaleLowerCase('tr')).filter(Boolean).forEach(x=>want.add(x));
   let n=0;for(const d of dersKeys(p.alan))for(const k of konuList(d))if(want.has(k.toLocaleLowerCase('tr'))){const o={...kget(d,k),eksik:true};if((o.durum||0)>=2){o.durum=2;o.sonraki=today()}ksave(o);n++}
