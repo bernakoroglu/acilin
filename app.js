@@ -83,6 +83,7 @@ const base=()=>`ogrenciler/${S.sid}`;
 const upsert=(arr,o)=>{const i=arr.findIndex(x=>x.id===o.id);if(i<0)arr.push(o);else arr[i]=o};
 function saveStudent(p){upsert(S.students,p);put(`ogrenciler/${p.id}`,p)}
 function saveBook(b){upsert(S.books,b);put(`${base()}/kitaplar/${b.id}`,b)}
+function bookUpto(bk,upto){const td=today();const U=(bk.uniteler||[]).map((u,k)=>{const on=k<=upto;return on===!!u.ok?u:{...u,ok:on,tarih:on?td:''}});saveBook({...bk,uniteler:U});const kl=konuList(bk.ders);U.forEach((u,k)=>{if(k>upto)return;const km=kl.find(x=>x.toLocaleLowerCase('tr')===String(u.ad).toLocaleLowerCase('tr'));if(km&&(kget(bk.ders,km).durum||0)<2)kSet(bk.ders,km,2)})}
 function saveExam(e){upsert(S.exams,e);put(`${base()}/denemeler/${e.id}`,e)}
 function saveGoal(g){upsert(S.goals,g);put(`${base()}/hedefler/${g.id}`,g)}
 function saveMeet(g){upsert(S.meets,g);put(`${base()}/gorusmeler/${g.id}`,g)}
@@ -391,13 +392,14 @@ function vBooks(){
  const plannedSet=reservedSet(null);
  const list=Object.keys(groups).sort().map(d=>`<div class="sec"><h3 style="margin-bottom:12px">${esc(d)}</h3><div class="grid g2">${groups[d].map(b=>{const g=bookProg(b);return`<div class="pan"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="tt">${esc(b.ad)}</div><div class="muted sm">${esc(b.tur)}${b.soru?` · test başı ${esc(b.soru)} soru`:''}${b.ornek?' · örnek kayıt':''}</div></div><div class="row" style="gap:6px;flex-wrap:nowrap">${S.mode==='koc'?`<button class="btn x s" data-a="bren" data-b="${b.id}">Adı değiştir</button>`:''}<button class="btn x s" data-a="bdel" data-b="${b.id}">${S.arm==='b'+b.id?'Silinsin mi?':'Sil'}</button></div></div>
  <div class="row" style="margin-top:10px;gap:10px"><div class="bar g" style="flex:1"><i style="width:${Math.round(g.pct*100)}%"></i></div><b>${g.ok}/${g.tot}</b></div>
+ <div class="row" style="margin-top:10px;gap:8px"><select data-f="bupto" data-b="${b.id}" aria-label="Nerede kaldı" style="flex:1;min-height:38px"><option value="">Nerede kaldı? Seç, öncesi bitmiş sayılsın</option><option value="all">Kitabın tamamı bitti</option>${(b.uniteler||[]).map((u,i)=>`<option value="${i}">${esc(u.ad)} dahil, buraya kadar bitti</option>`).join('')}<option value="none">Hiçbiri bitmedi (sıfırla)</option></select></div>
  <div class="chips">${(b.uniteler||[]).map((u,i)=>`<button data-a="uok" data-b="${b.id}" data-i="${i}" class="${u.ok?'ok':plannedSet.has(b.id+':'+i)?'pl':''}" aria-pressed="${!!u.ok}">${u.ok?'✓ ':''}${esc(u.ad)}</button>`).join('')}</div></div>`}).join('')}</div></div>`).join('');
  return`<div class="grid g2" style="align-items:start">
 <div class="pan"><h2>Kitaplar</h2><p class="note">Ünitelere dokununca yapıldı olarak işaretlenir. Kırmızı çerçeveliler programa alınmış ama henüz yapılmamış. Ünite adı konu listesindeki bir konuyla aynıysa, bitince o konu da biter.</p>
 ${S.books.length?'':`<div class="empty" style="margin-top:14px">Henüz kitap yok. Kitap girilmese de program konu listesinden oluşturulur.${snv(p)==='YKS'?'<div style="margin-top:12px"><button class="btn" data-a="bsample">Örnek kitaplarla dene</button></div>':''}</div>`}</div>
 <div class="pan"><h3>Kitap ekle</h3><div class="grid" style="gap:10px;margin-top:12px">
 <label>Kitap adı<input id="bkAd" placeholder="ör. Yayınevi TYT Matematik Soru Bankası"></label>
-<div class="grid g4" style="gap:10px"><label>Ders<select id="bkD">${dersList(p.alan).map(d=>`<option>${esc(d)}</option>`).join('')}</select></label><label>Tür<select id="bkT">${KT.map(t=>`<option>${t}</option>`).join('')}</select></label></div>
+<div class="grid g4" style="gap:10px"><label>Ders<select id="bkD">${dersList(p.alan).map(d=>`<option>${esc(d)}</option>`).join('')}</select></label><label>Tür<select id="bkT">${KT.map(t=>`<option>${t}</option>`).join('')}</select></label><label>Durum<select id="bkS"><option value="">Devam ediyor</option><option value="all">Tamamı bitti</option></select></label></div>
 <label>Üniteler / testler (her satıra bir tane)<textarea id="bkU" placeholder="Boş bırakıp aşağıdan konu listesini kullanabilirsiniz"></textarea></label>
 <div class="row"><button class="btn s" data-a="bfill">Dersin konu listesini yapıştır</button></div>
 <div class="grid g4" style="gap:10px"><label>…ya da test sayısı<input id="bkN" type="number" inputmode="numeric" placeholder="ör. 60"></label><label>Test başı soru<input id="bkQ" type="number" inputmode="numeric" placeholder="ör. 12"></label></div>
@@ -858,7 +860,7 @@ document.addEventListener('click',e=>{
  case'ktek':kTekrar(b.dataset.d,b.dataset.k);render();toast('Tekrar kaydedildi');break;
  case'kadd':{const x=val(b.dataset.i);if(!x)return;const d=b.dataset.d;const ek={...(p.ekKonular||{})};ek[d]=[...(ek[d]||[]),x];S.open.add(d);saveStudent({...p,ekKonular:ek});render();break}
  case'badd':{const ad=val('bkAd');if(!ad){toast('Kitap adını yazın');return}let u=val('bkU').split('\n').map(x=>x.trim()).filter(Boolean);const n=+val('bkN');if(!u.length&&n>0)u=[...Array(Math.min(n,300))].map((_,i)=>`Test ${i+1}`);if(!u.length){toast('Ünite listesi ya da test sayısı girin');return}
-  saveBook({id:uid(),ad,ders:$('#bkD').value,tur:$('#bkT').value,soru:+val('bkQ')||0,sira:Date.now(),uniteler:u.map(x=>({ad:x,ok:false}))});render();toast('Kitap eklendi');break}
+  const bkS=$('#bkS')?.value;const nb={id:uid(),ad,ders:$('#bkD').value,tur:$('#bkT').value,soru:+val('bkQ')||0,sira:Date.now(),uniteler:u.map(x=>({ad:x,ok:false}))};saveBook(nb);if(bkS==='all')bookUpto(nb,nb.uniteler.length-1);render();toast(bkS==='all'?'Kitap tamamlanmış olarak eklendi':'Kitap eklendi');break}
  case'bfill':{const d=$('#bkD').value;const L=konuList(d);if(!L.length){toast('Bu ders için liste yok');return}$('#bkU').value=L.join('\n');break}
  case'bsample':sampleBooks();render();break;
  case'uok':{const bk=S.books.find(x=>x.id===b.dataset.b);if(!bk)return;const i=+b.dataset.i;const on=!bk.uniteler[i].ok;saveBook({...bk,uniteler:bk.uniteler.map((u,k)=>k===i?{...u,ok:on,tarih:on?today():''}:u)});
@@ -894,6 +896,7 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.matches?.('details[
 document.addEventListener('input',e=>{if(e.target.dataset?.f==='ex')liveNet()});
 document.addEventListener('change',e=>{const el=e.target,f=el.dataset?.f;if(!f)return;const p=cur();if(!p)return;
  if(f==='p'){let v=el.value;if(el.type==='number')v=v===''?'':+v;saveStudent({...p,[el.dataset.k]:v});if(['alan','cark','sinav'].includes(el.dataset.k))render();else hdr()}
+ if(f==='bupto'){const bk=S.books.find(x=>x.id===el.dataset.b);if(!bk||el.value==='')return;const n=bk.uniteler.length;const up=el.value==='all'?n-1:el.value==='none'?-1:+el.value;bookUpto(bk,up);toast(up<0?'İşaretler kaldırıldı':up>=n-1?'Kitap tamamlandı':`${up+1}/${n} ünite bitti olarak işaretlendi`);render();return}
  if(f==='sa'){const a=Array.isArray(p.saatler)?[...p.saatler]:Array(7).fill('');while(a.length<7)a.push('');a[+el.dataset.k]=el.value===''?'':+el.value;saveStudent({...p,saatler:a})}
  if(f==='hn'){const h={...(p.hedefNet||{})};if(el.value==='')delete h[el.dataset.k];else h[el.dataset.k]=+el.value;saveStudent({...p,hedefNet:h})}
  if(f==='kn'&&S.role==='koc'){const o={id:'kocnotu',not:el.value,tarih:today()};upsert(S.meets,o);put(`${base()}/gorusmeler/kocnotu`,o);if(p.notlar!=null){const q={...p};delete q.notlar;saveStudent(q)}toast('Not kaydedildi')}
