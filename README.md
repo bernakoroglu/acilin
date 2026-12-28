@@ -63,3 +63,7 @@ Kurulum yaklaşık 20 dakika sürer ve ücretsizdir. Üç adım var: veritabanı
 - **E-posta sınırı:** Supabase'in hazır e-posta servisi saatte az sayıda e-posta gönderir (onay ve şifre sıfırlama). Birkaç öğrenci için yeterlidir; öğrenci sayısı artarsa kendi e-posta servisinizi bağlamanız gerekir.
 - **Yedek:** Her öğrencinin **Ayarlar > Yedeği indir** düğmesiyle verisini dosya olarak saklayabilirsiniz.
 - **Güncelleme:** Kodu değiştirdiğinizde `sw.js` dosyasındaki `yks-v1` yazısını bir artırın (`yks-v2` gibi). Böylece telefonlardaki eski sürüm yenilenir.
+
+## Türkçe oyun alanı (`oyunlar/`)
+
+Üyelik istemeyen, herkese açık oyun ve hızlı okuma sayfası. Sorular ve metinler `oyunlar/veri.js` içindedir; yeni soru için aynı biçimde bir satır ekleyin. Değişiklikten sonra `oyunlar/index.html` içindeki `?v=1` sayısını bir artırın. Her oyunun ayrı bağlantısı vardır: `oyunlar/#yazim-3` (3 = 7-8. sınıf). Puanlar yalnızca kullanılan cihazda saklanır.
