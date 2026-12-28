@@ -146,21 +146,24 @@ function makeDb(uid){
 
 /* ---------- giriş ---------- */
 S.auth='';S.authMsg='';
-function showAuth(m,msg=''){S.auth=m;S.authMsg=msg;$('#app').hidden=true;$('#auth').hidden=false;renderAuth()}
+const OTP=(()=>{try{if(/[?&]o=1(&|$)/.test(location.search))localStorage.setItem('yks_o','1');return localStorage.getItem('yks_o')==='1'}catch(e){return /[?&]o=1(&|$)/.test(location.search)}})();
+function showAuth(m,msg=''){if(m==='login'&&OTP)m='otp';S.auth=m;S.authMsg=msg;$('#app').hidden=true;$('#auth').hidden=false;renderAuth()}
 function renderAuth(){
  const m=S.auth;const box=$('#authBox');
- const t={login:'Giriş yap',signup:'Hesap oluştur',forgot:'Şifremi unuttum',newpass:'Yeni şifre belirle',setup:'Kurulum tamamlanmadı'}[m];
+ const al=$('#auth .alink');if(al)al.hidden=m==='otp';
+ const t={otp:'Öğrenci girişi',login:'Giriş yap',signup:'Hesap oluştur',forgot:'Şifremi unuttum',newpass:'Yeni şifre belirle',setup:'Kurulum tamamlanmadı'}[m];
  let h=`<h2>${t}</h2>`;
  if(m==='setup')h+=`<p>config.js dosyasına Supabase adresi ve anahtarı girilmemiş. Kurulum rehberindeki 3. adımı tamamlayın.</p>`;
  else{
   if(m==='login')h+=`<p class="muted">Koçunuzun size verdiği e-posta adresiyle girin.</p>`;
   if(m==='signup')h+=`<p class="muted">Öğrenciyseniz koçunuzun sisteme yazdığı e-postayla kayıt olun; hesabınız otomatik bağlanır.</p>`;
+  if(m==='otp')h+=`<p class="muted">E-posta adresini yaz, giriş bağlantısı gönderelim. Şifre gerekmez. E-postadaki bağlantıya bu cihazda dokun.</p>`;
   h+=`<form id="authForm" class="grid" style="gap:12px;margin-top:14px">`;
   if(m!=='newpass')h+=`<label>E-posta<input id="auE" type="email" autocomplete="email" required value="${esc(S.lastEmail||'')}"></label>`;
-  if(m!=='forgot')h+=`<label>${m==='login'?'Şifre':'Şifre (en az 6 karakter)'}<input id="auP" type="password" autocomplete="${m==='login'?'current-password':'new-password'}" minlength="6" required></label>`;
-  h+=`<button class="btn p" type="submit">${{login:'Giriş yap',signup:'Kayıt ol',forgot:'Sıfırlama bağlantısı gönder',newpass:'Şifreyi kaydet'}[m]}</button></form>`;
+  if(m!=='forgot'&&m!=='otp')h+=`<label>${m==='login'?'Şifre':'Şifre (en az 6 karakter)'}<input id="auP" type="password" autocomplete="${m==='login'?'current-password':'new-password'}" minlength="6" required></label>`;
+  h+=`<button class="btn p" type="submit">${{otp:'Giriş bağlantısı gönder',login:'Giriş yap',signup:'Kayıt ol',forgot:'Sıfırlama bağlantısı gönder',newpass:'Şifreyi kaydet'}[m]}</button></form>`;
   if(S.authMsg)h+=`<p class="amsg">${esc(S.authMsg)}</p>`;
-  h+=`<div class="row" style="margin-top:14px;justify-content:space-between">`+(m==='login'?`<button class="btn x s" data-a="au" data-v="signup">Hesap oluştur</button><button class="btn x s" data-a="au" data-v="forgot">Şifremi unuttum</button>`:m==='newpass'?'':`<button class="btn x s" data-a="au" data-v="login">‹ Girişe dön</button>`)+`</div>`;
+  h+=`<div class="row" style="margin-top:14px;justify-content:space-between">`+(m==='otp'?'':m==='login'?`<button class="btn x s" data-a="au" data-v="signup">Hesap oluştur</button><button class="btn x s" data-a="au" data-v="forgot">Şifremi unuttum</button>`:m==='newpass'?'':`<button class="btn x s" data-a="au" data-v="login">‹ Girişe dön</button>`)+`</div>`;
  }
  box.innerHTML=h;
 }
@@ -168,7 +171,8 @@ const trErr=e=>{const m=String(e?.message||e);return /Invalid login/i.test(m)?'E
 document.addEventListener('submit',async e=>{if(e.target.id!=='authForm')return;e.preventDefault();
  const E=$('#auE')?.value.trim(),P=$('#auP')?.value;S.lastEmail=E||S.lastEmail;const btn=e.target.querySelector('button');btn.disabled=true;
  try{
-  if(S.auth==='login'){const{data,error}=await sb.auth.signInWithPassword({email:E,password:P});if(error)throw error;start(data.session)}
+  if(S.auth==='otp'){const{error}=await sb.auth.signInWithOtp({email:E,options:{emailRedirectTo:SITE,shouldCreateUser:true}});if(error)throw error;showAuth('otp','Giriş bağlantısı '+E+' adresine gönderildi. E-postayı bu cihazda açıp bağlantıya dokun. Gelmediyse spam klasörüne bak.')}
+  else if(S.auth==='login'){const{data,error}=await sb.auth.signInWithPassword({email:E,password:P});if(error)throw error;start(data.session)}
   else if(S.auth==='signup'){const{data,error}=await sb.auth.signUp({email:E,password:P,options:{emailRedirectTo:SITE}});if(error)throw error;if(data.session)start(data.session);else showAuth('login','Onay e-postası gönderildi. E-postadaki bağlantıya dokunduktan sonra giriş yapın.')}
   else if(S.auth==='forgot'){const{error}=await sb.auth.resetPasswordForEmail(E,{redirectTo:SITE});if(error)throw error;showAuth('login','Şifre sıfırlama bağlantısı e-postanıza gönderildi.')}
   else if(S.auth==='newpass'){const{data,error}=await sb.auth.updateUser({password:P});if(error)throw error;history.replaceState(null,'',SITE);const{data:{session}}=await sb.auth.getSession();toast('Şifreniz güncellendi');start(session)}
@@ -180,7 +184,7 @@ async function start(ses){
  $('#auth').hidden=true;$('#app').hidden=false;
  const{data:pr}=await sb.from('profiles').select('role').eq('id',S.uid).maybeSingle();
  S.role=pr?.role||'ogrenci';
- if(S.role==='koc'){S.lock=false}else{S.lock=true;S.mode='ogrenci';S.tab='bugun'}
+ if(S.role==='koc'){S.lock=false}else{S.lock=true;S.mode='ogrenci';S.tab='bugun';document.querySelectorAll('[data-a=logout],a[href="kocluk/"]').forEach(x=>x.remove());const f=document.querySelector('footer');if(f)f.innerHTML='Koçluk: <a href="https://www.instagram.com/acilinbenogretmennim/" target="_blank" rel="noopener">@acilinbenogretmennim</a>'}
  S.db=makeDb(S.uid);render();instBar();if(S.role==='koc'){loadBas();setInterval(()=>{if(document.visibilityState==='visible')loadBas()},120000)}
  const timer=setTimeout(()=>{if(!S.ready){S.ready=true;S.offline=true;render()}},10000);
  S.db.collection('ogrenciler').onSnapshot(s=>{
@@ -196,7 +200,7 @@ async function boot(){
  sb.auth.onAuthStateChange((ev,ses)=>{if(ev==='PASSWORD_RECOVERY'){showAuth('newpass');return}if(ev==='SIGNED_OUT')location.replace(SITE)});
  const{data:{session}}=await sb.auth.getSession();
  if(RECOVERY){showAuth('newpass');return}
- if(session)start(session);else showAuth('login');
+ if(session)start(session);else{const er=/error_code=otp_expired|error=access_denied/.test(location.hash);if(er)history.replaceState(null,'',SITE);showAuth('login',er?'Bağlantının süresi dolmuş ya da daha önce kullanılmış. Yeni bağlantı iste.':'')}
 }
 
 
