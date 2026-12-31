@@ -107,8 +107,9 @@ function sub(path,fn){const u=S.db.collection(path).onSnapshot(s=>fn(mapDocs(s))
 function pickStudent(id){
  S.sid=id;if(!S.lock)try{localStorage.setItem('yks_sid',id||'')}catch(e){}
  S.unsubs.forEach(u=>{try{u()}catch(e){}});S.unsubs=[];
- S.books=[];S.exams=[];S.plans={};S.goals=[];S.konu={};S.meets=[];S.oyun=null;S.wrot=0;S.yanlis=[];S.hb=[];S.ynew=null;S.karne=[];S.gun=[];S.gnew=[];
+ S.books=[];S.exams=[];S.plans={};S.goals=[];S.konu={};S.meets=[];S.oyun=null;S.wrot=0;S.yanlis=[];S.hb=[];S.ynew=null;S.karne=[];S.gun=[];S.gnew=[];S.rutin={};
  if(S.db&&id){
+  sub(`${base()}/rutin`,a=>{S.rutin={};a.forEach(x=>S.rutin[x.id]=x);soft()});
   sub(`${base()}/gunluk`,a=>{S.gun=a.filter(x=>!x.silindi).sort((x,y)=>(y.tarih+y.saat).localeCompare(x.tarih+x.saat));soft()});
   sub(`${base()}/karne`,a=>{S.karne=a.sort((x,y)=>(y.tarih||'').localeCompare(x.tarih||''));soft()});
   sub(`${base()}/kitaplar`,a=>{S.books=a.sort((x,y)=>(x.sira||0)-(y.sira||0));soft()});
@@ -772,6 +773,12 @@ ${y.ogrenildi||y.sonraki>td?'':`<div class="row" style="margin-top:10px;gap:6px"
 <button class="btn x s" style="margin-top:6px" data-a="yDel" data-v="${y.id}">${S.arm==='y'+y.id?'Silinsin mi?':'Sil'}</button></div>`).join('')}</div>`:`<div class="empty" style="margin-top:12px">${F==='bugun'?'Bugün tekrar edilecek soru yok.':'Bu listede soru yok.'}</div>`}`}
 async function gImg(files){const L=[...files].slice(0,Math.max(0,8-(S.gnew||[]).length));if(!L.length){toast('En fazla 8 fotoğraf');return}toast('Fotoğraflar hazırlanıyor…');try{for(const f of L){const[img,thumb]=await Promise.all([imgShrink(f,1400,.62),imgShrink(f,260,.6)]);S.gnew=[...(S.gnew||[]),{img,thumb}]}const pv=$('#gPrev');if(pv)pv.innerHTML=gPrevHtml();toast(`${S.gnew.length} fotoğraf hazır`)}catch(e){toast(e.message)}}
 const gPrevHtml=()=>(S.gnew||[]).map((g,i)=>`<div style="position:relative"><img src="${g.thumb}" alt="Seçilen fotoğraf ${i+1}" style="width:78px;height:78px;object-fit:cover;border-radius:10px;border:1px solid var(--ln)"><button class="btn x s" data-a="gRm" data-v="${i}" aria-label="Fotoğrafı çıkar" style="position:absolute;top:-8px;right:-8px;min-height:26px;padding:0 8px">✕</button></div>`).join('');
+const RUTIN_ONERI=['Paragraf: 10–15 dakika soru çözümü','2 deyim / atasözü öğren, anlamını yaz','Dil bilgisi mini test: 5–10 soru (fiilimsiler, cümlenin ögeleri, fiilde çatı sırayla)','Grafik, tablo ya da görsel yorum: 3–5 soru, verileri not alarak','Yanlış yaptığın bir soruyu evde birine anlat'];
+function rutinHtml(p,koc){const R=p.rutin||[];const td=today();const days=[...Array(7)].map((_,i)=>addDays(td,i-6));const ok=d=>S.rutin[d]?.ok||[];
+ const head=`<div class="row" style="justify-content:space-between;gap:8px"><h3 style="margin:0">Günlük rutin</h3>${koc?`<button class="btn s" data-a="rEdit">${S.rEd?'Kapat':'Düzenle'}</button>`:''}</div>`;
+ if(koc&&S.rEd)return`<div class="pan sec">${head}<p class="note">Her satır bir madde. Öğrenci her gün yaptıklarını işaretler.</p><textarea id="rTx" style="min-height:130px;margin-top:8px">${esc(R.join('\n'))}</textarea><div class="row" style="gap:6px;margin-top:8px"><button class="btn p s" data-a="rSave">Kaydet</button><button class="btn s" data-a="rOner">Öğretmen önerisini doldur</button></div></div>`;
+ if(!R.length)return koc?`<div class="pan sec">${head}<p class="note">Henüz rutin yok. “Düzenle” ile her gün yapılacakları yazın; öğrenci işaretledikçe burada görürsünüz.</p></div>`:'';
+ return`<div class="pan sec">${head}<div style="margin-top:10px">${R.map((m,i)=>{const on=ok(td).includes(i);return`<div class="task${on?' done':''}"><button class="chk" data-a="rTick" data-v="${i}" aria-pressed="${on}" aria-label="${esc(m)} yapıldı">${on?'✓':''}</button><div style="flex:1"><div class="tt">${esc(m)}</div><div class="row" style="gap:3px;margin-top:6px" aria-label="Son 7 gün">${days.map(d=>`<span title="${esc(fmtD(d))}" style="width:14px;height:14px;border-radius:4px;background:${ok(d).includes(i)?'var(--acc)':'var(--ln)'}"></span>`).join('')}<span class="sm muted" style="margin-left:6px">${days.filter(d=>ok(d).includes(i)).length}/7</span></div></div></div>`}).join('')}</div></div>`}
 function vGunluk(){const p=cur();const td=today();const G=S.gun||[];const koc=S.role==='koc';
  const ds=dersList(p.alan).filter(d=>d!=='Diğer');const defD=S.gders||ds.find(d=>/Türkçe/.test(d))||ds[0];
  const sumOf=L=>L.reduce((a,g)=>a+(+g.soru||0),0);
@@ -790,6 +797,7 @@ function vGunluk(){const p=cur();const td=today();const G=S.gun||[];const koc=S.
 <div class="grid g4" style="gap:10px"><label>Soru sayısı<input type="number" inputmode="numeric" min="0" id="gS"></label><label>Doğru<input type="number" inputmode="numeric" min="0" id="gDo"></label><label>Yanlış<input type="number" inputmode="numeric" min="0" id="gY"></label><label>Boş<input type="number" inputmode="numeric" min="0" id="gB"></label></div>
 <label>Not (takıldığın yer, soru)<textarea id="gN" style="min-height:60px" placeholder="ör. 12. soruda ana fikri bulamadım."></textarea></label>
 <button class="btn p" data-a="gAdd">Kaydet</button></div></div></div>
+${rutinHtml(p,koc)}
 <div class="row sec" style="gap:6px;justify-content:space-between"><h3 style="margin:0">Geçmiş</h3><select data-f="gdf" id="gDF" style="width:auto;min-height:36px;padding:4px 10px"><option value="">Tüm dersler</option>${[...new Set(G.map(g=>g.ders))].map(d=>`<option ${d===F?'selected':''}>${esc(d)}</option>`).join('')}</select></div>
 ${Object.keys(byDay).length?Object.entries(byDay).map(([d,arr])=>`<div class="pan" style="margin-top:12px"><div class="row" style="justify-content:space-between"><b>${esc(fmtD(d))} ${GUN[pd(d).getDay()]}</b><span class="muted sm">${sumOf(arr)} soru</span></div>
 ${arr.map(g=>`<div style="padding:10px 0;border-top:1px solid var(--ln);margin-top:10px"><div class="row" style="gap:6px"><span class="tag">${esc(g.ders)}</span>${g.konu?`<span class="tag n">${esc(g.konu)}</span>`:''}<span class="sm muted">${g.soru?`${g.soru} soru`:''}${g.dogru!==''&&g.dogru!=null?` · ${g.dogru}D`:''}${g.yanlis?` ${g.yanlis}Y`:''}${g.bos?` ${g.bos}B`:''}</span></div>
@@ -853,6 +861,10 @@ document.addEventListener('click',e=>{
  case'hbAdd':{const b_=val('hbB'),u_=val('hbU');if(!b_||!u_){toast('Üniversite ve bölüm adını yazın');return}const h={id:uid(),uni:u_,bolum:b_,puanTuru:$('#hbP').value,yil:val('hbY'),tytNet:+String(val('hbT')).replace(',','.')||0,aytNet:+String(val('hbA')).replace(',','.')||0,taban:val('hbTp'),basari:val('hbS'),link:val('hbL'),olusturma:new Date().toISOString()};S.hb=[...(S.hb||[]),h];put(`${base()}/hedefbolum/${h.id}`,h);render();toast('Bölüm eklendi');break}
  case'hbDel':if(arm('hb'+v)){S.hb=(S.hb||[]).filter(x=>x.id!==v);del(`${base()}/hedefbolum/${v}`);render()}break;
  case'yf':S.yf=v;render();break;
+ case'rEdit':S.rEd=!S.rEd;render();break;
+ case'rOner':{const t=$('#rTx');if(t)t.value=RUTIN_ONERI.join('\n');break}
+ case'rSave':{const L=($('#rTx')?.value||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,10);saveStudent({...p,rutin:L});S.rEd=false;render();toast('Rutin kaydedildi');break}
+ case'rTick':{const td=today();const o=S.rutin[td]||{id:td,ok:[]};const i=+v;const n={...o,ok:o.ok.includes(i)?o.ok.filter(x=>x!==i):[...o.ok,i]};S.rutin[td]=n;put(`${base()}/rutin/${td}`,n);render();break}
  case'gAdd':{const nn=id=>{const x=$('#'+id)?.value;return x===''||x==null?'':+x};const G=S.gnew||[];const g={id:uid(),tarih:$('#gT').value||today(),saat:new Date().toTimeString().slice(0,5),ders:$('#gD').value,konu:val('gK'),soru:nn('gS'),dogru:nn('gDo'),yanlis:nn('gY'),bos:nn('gB'),not:val('gN'),thumbs:G.map(x=>x.thumb)};if(g.soru===''&&g.dogru!==''){g.soru=(+g.dogru||0)+(+g.yanlis||0)+(+g.bos||0)}if(!G.length&&!g.soru&&!g.not){toast('Fotoğraf ya da soru sayısı ekleyin');return}
   toast('Kaydediliyor…');for(let i=0;i<G.length;i++)put(`${base()}/gfoto/${g.id}-${i}`,{id:`${g.id}-${i}`,img:G[i].img});put(`${base()}/gunluk/${g.id}`,g);S.gun=[g,...(S.gun||[])];S.gnew=[];S.gders=g.ders;render();toast(g.soru?`Kaydedildi: ${g.soru} soru`:'Kaydedildi');break}
  case'gRm':S.gnew=(S.gnew||[]).filter((_,i)=>i!==+v);{const pv=$('#gPrev');if(pv)pv.innerHTML=gPrevHtml()}break;
@@ -872,7 +884,7 @@ document.addEventListener('click',e=>{
  case'logout':if(sb)sb.auth.signOut().then(()=>location.replace(SITE));break;
  case'instGo':if(S.inst){S.inst.prompt();S.inst=null}instBar();break;
  case'instX':try{localStorage.setItem('yks_inst','x')}catch(x){}instBar();break;
- case'exportJ':{const o={surum:1,ogrenci:clean(p),kayitlar:{kitaplar:S.books,denemeler:S.exams,plan:Object.values(S.plans),hedefler:S.goals,konular:Object.values(S.konu),gorusmeler:S.meets,yanlis:S.yanlis||[],gunluk:S.gun||[],hedefbolum:S.hb||[],oyun:S.oyun?[S.oyun]:[]}};const u=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download=`${p.ad.replace(/[^\p{L}\p{N} ]/gu,'').trim().replace(/ +/g,'-')||'ogrenci'}-yedek-${today()}.json`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);break}
+ case'exportJ':{const o={surum:1,ogrenci:clean(p),kayitlar:{kitaplar:S.books,denemeler:S.exams,plan:Object.values(S.plans),hedefler:S.goals,konular:Object.values(S.konu),gorusmeler:S.meets,yanlis:S.yanlis||[],gunluk:S.gun||[],rutin:Object.values(S.rutin||{}),hedefbolum:S.hb||[],oyun:S.oyun?[S.oyun]:[]}};const u=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));const l=document.createElement('a');l.href=u;l.download=`${p.ad.replace(/[^\p{L}\p{N} ]/gu,'').trim().replace(/ +/g,'-')||'ogrenci'}-yedek-${today()}.json`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);break}
  case'sdel':if(S.role!=='koc')return;if(arm('s')){const id=S.sid;S.students=S.students.filter(x=>x.id!==id);del(`ogrenciler/${id}`);pickStudent(S.students[0]?.id||null)}break;
  case'gen':{savePlan(S.tab==='ozet'?today():S.day,genDay(S.tab==='ozet'?today():S.day,reservedSet(S.tab==='ozet'?today():S.day)));render();toast('Program oluşturuldu');break}
  case'genWeek':{const r=reservedSet(null);let n=0;for(const d of weekRange(S.day)){if(d<today())continue;if((S.plans[d]?.gorevler||[]).some(t=>!t.elle))continue;savePlan(d,genDay(d,r));n++}render();toast(n?`${n} günün programı oluşturuldu`:'Bu haftanın boş günü yok');break}
